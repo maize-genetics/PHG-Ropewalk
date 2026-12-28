@@ -22,13 +22,13 @@ within a batch).
 
 ```sh
 # screen a batch against the reference (the reference's anchors are built once for the batch)
-ropebwt3 asmqc-fa -t 16 --chains batch.chains.tsv B73.fa lineA.fa lineB.fa lineC.fa > batch.qc.tsv
+phg-ropewalk asmqc-fa -t 16 --chains batch.chains.tsv B73.fa lineA.fa lineB.fa lineC.fa > batch.qc.tsv
 # one row per line with check / note flags (script in the repository's scripts/ directory; standard-library Python)
 python3 scripts/asmqc_summary.py --qc batch.qc.tsv --chains batch.chains.tsv \
     --out-tsv batch.summary.tsv --out-json batch.summary.json
 
 # lines already in an index: pass the -k and -s the lift was built with (not stored in the file)
-ropebwt3 asmqc --ref-prefix=B73 -k 50 -s 200 -t 16 maize25.k50_s200.lift maize25.fmd.len.gz > indexed.qc.tsv
+phg-ropewalk asmqc --ref-prefix=B73 -k 50 -s 200 -t 16 maize25.k50_s200.lift maize25.fmd.len.gz > indexed.qc.tsv
 ```
 
 Optional: `--variants FILE` (asmqc-fa) writes every SNP / INS / DEL / REP with its 1-based reference position

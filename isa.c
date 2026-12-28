@@ -253,9 +253,9 @@ int main_isa(int argc, char *argv[])
 		else if (c == '2') strands = RB3_ISA_FWD | RB3_ISA_REV;
 	}
 	if (argc == o.ind) {
-		fprintf(stderr, "Usage: ropebwt3 isa [options] <idx.fmd>\n");
+		fprintf(stderr, "Usage: phg-ropewalk isa [options] <idx.fmd>\n");
 		fprintf(stderr, "Derives the sampled inverse suffix array (extraction entry points) used by\n");
-		fprintf(stderr, "`ropebwt3 extract` from <idx.fmd>.ssa and <idx.fmd>.len.gz (the BWT itself is not read).\n");
+		fprintf(stderr, "`phg-ropewalk extract` from <idx.fmd>.ssa and <idx.fmd>.len.gz (the BWT itself is not read).\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -b INT     keep at most one entry per 2**INT bases of each sequence [%d]\n", shift);
 		fprintf(stderr, "  -2         also sample reverse-complement strings (extract never needs them) [forward only]\n");

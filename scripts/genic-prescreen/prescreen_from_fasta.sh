@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prescreen many assembly FASTAs against ONE reference FASTA (no index): per line
-#   1. ropebwt3 asmqc-fa --gvcf --chains (one assembly per call; reference load is ~15 s, so lines run as parallel jobs)
+#   1. phg-ropewalk asmqc-fa --gvcf --chains (one assembly per call; reference load is ~15 s, so lines run as parallel jobs)
 #   2. bgzip + index the gVCF (or, with -m, rename the reference sequences back while compressing)
 #   3. genic_prescreen.py --bed  -> <name>.vs-<REF>.flagged.bed / intervals / windows / summary (+ genes with -g)
 # then recurrence_bed.py over all lines (and gene_matrix.py with -g).
@@ -19,11 +19,11 @@
 #   -e STR   extra genic_prescreen.py arguments [--biotypes all]
 #   -M INT   also write recurrence regions flagged in >= INT lines (recurrence_bed.py --min-lines)
 #   -D       delete the gVCF after a successful prescreen (keeps qc, chains, prescreen outputs)
-#   -b BIN ropebwt3 [ropebwt3]   -p BIN python with numpy (+pandas for -g) [python3]   -B BIN bcftools   -Z BIN bgzip
+#   -b BIN phg-ropewalk [phg-ropewalk]   -p BIN python with numpy (+pandas for -g) [python3]   -B BIN bcftools   -Z BIN bgzip
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=16; J=4; MAP=""; GFF=""; CHROMS=covered; EXTRA="--biotypes all"; MINL=""; DEL=0
-RB=ropebwt3; PY=python3; BC=bcftools; BZ=bgzip
+RB=phg-ropewalk; PY=python3; BC=bcftools; BZ=bgzip
 while getopts "r:n:l:o:t:j:m:g:c:e:M:Db:p:B:Z:" o; do
   case $o in r) REF=$OPTARG;; n) RN=$OPTARG;; l) LIST=$OPTARG;; o) OUT=$OPTARG;; t) T=$OPTARG;; j) J=$OPTARG;;
     m) MAP=$OPTARG;; g) GFF=$OPTARG;; c) CHROMS=$OPTARG;; e) EXTRA=$OPTARG;; M) MINL=$OPTARG;; D) DEL=1;;

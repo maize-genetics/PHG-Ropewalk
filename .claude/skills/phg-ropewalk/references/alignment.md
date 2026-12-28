@@ -3,7 +3,7 @@
 Full documentation in the repository: `docs/refmap.md` (refmap: statuses, PS4G/npy, paired-end, the GRITS option
 set, speed, every option), `docs/chain.md`, `docs/extract.md`, `docs/original-commands.md` (mem, sw and the other
 upstream commands); the toy walk-through and `--target-hits` are in `docs/refmap.md` too.
-`ropebwt3 <command>` with no arguments prints every option.
+`phg-ropewalk <command>` with no arguments prints every option.
 
 ## `refmap`: place reads on the reference through the pangenome
 
@@ -13,7 +13,7 @@ to the reference through the lift. This is what lets reads from sequence absent 
 insertion in another line) still get a reference position.
 
 ```sh
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 8 \
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 8 \
     --ps4g=sample.ps4g --npy=sample.npy pan.fmd reads.fq.gz > sample.tsv 2> sample.log
 ```
 
@@ -52,7 +52,7 @@ One tab-separated line per read, no header:
 | 11 | insSize | implied inserted size in the carriers (approximate when only part of the read matched) |
 
 Options such as `--report-occ`, `--paired`, `--err-stats`, `--err-cigar` and `--filter-stats` append columns;
-each is described in `ropebwt3 refmap` and `docs/refmap.md`.
+each is described in `phg-ropewalk refmap` and `docs/refmap.md`.
 
 ### Status values (as implemented in `search.c`)
 
@@ -99,7 +99,7 @@ What those flags do, in plain language: `docs/grits-overview.md`. When only the 
 
 `chain` joins a read's exact matches across splice junctions and writes per-read PS4G rows anchored on the
 reference (`--ref-prefix` required; `--lift` adds breakpoint placement for sequence absent from the
-reference). Same `--ps4g` / `--npy` / `--anchor-dist-npy` outputs as refmap. See `docs/chain.md` and `ropebwt3 chain` for its options.
+reference). Same `--ps4g` / `--npy` / `--anchor-dist-npy` outputs as refmap. See `docs/chain.md` and `phg-ropewalk chain` for its options.
 
 ## Upstream search commands
 
@@ -113,14 +113,14 @@ translate to the reference (that is what refmap is for).
 The index holds every assembly, so the FASTA files are not needed to get sequence back.
 
 ```sh
-ropebwt3 isa pan.fmd          # once: writes pan.fmd.isa (needs .ssa and .len.gz); seconds
+phg-ropewalk isa pan.fmd          # once: writes pan.fmd.isa (needs .ssa and .len.gz); seconds
 # by an assembly's own coordinates: 0-based, end not included; ":-" = reverse complement
-ropebwt3 extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
-ropebwt3 extract -t 4 -f queries.tsv pan.fmd > out.fa     # TSV: qid contig start end [strand]
+phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
+phg-ropewalk extract -t 4 -f queries.tsv pan.fmd > out.fa     # TSV: qid contig start end [strand]
 # a reference interval, taken from another assembly through the lift (pass the lift's -k)
-ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
 # only where reference intervals land in each assembly, no sequence
-ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project-only -f ref.tsv pan.fmd > proj.tsv
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project-only -f ref.tsv pan.fmd > proj.tsv
 ```
 
 - `CONTIG:START-END` here equals `samtools faidx CONTIG:START+1-END`. Contig names are the full index names
@@ -132,5 +132,5 @@ ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project
 - `docs/extract.md` and `docs/extract/DETAILS.md` explain the translation and its
   failure codes.
 
-`ropebwt3 get IDX N` (upstream) prints the N-th sequence of the BWT, counting both strands: contig i (0-based,
+`phg-ropewalk get IDX N` (upstream) prints the N-th sequence of the BWT, counting both strands: contig i (0-based,
 in `.len.gz` order) is sequence 2i, its reverse complement 2i+1. `extract` by name is usually easier.

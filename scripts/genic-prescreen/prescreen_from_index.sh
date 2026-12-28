@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Genic SNP-run prescreen straight from an existing ropebwt3 pangenome index (no assembly FASTA, no AnchorWave).
-#   1. ropebwt3 asmqc-idx  -> one gVCF + chains per requested assembly (pairwise vs the reference taxon)
+# Genic SNP-run prescreen straight from an existing phg-ropewalk pangenome index (no assembly FASTA, no AnchorWave).
+#   1. phg-ropewalk asmqc-idx  -> one gVCF + chains per requested assembly (pairwise vs the reference taxon)
 #   2. bgzip + index the gVCFs
 #   3. genic_prescreen.py per assembly -> <line>.intervals.tsv, <line>.genes.tsv
 #   4. gene_matrix.py -> genes x assemblies matrix of the per-gene score (only with -g)
@@ -13,14 +13,14 @@
 #   -t INT    threads for asmqc-idx [8]
 #   -j INT    parallel genic_prescreen.py jobs [4]
 #   -a BIN    awscore_runs binary (optional; enables the forced-alignment estimate for replacements)
-#   -b BIN    ropebwt3 binary with asmqc-idx [ropebwt3]
+#   -b BIN    phg-ropewalk binary with asmqc-idx [phg-ropewalk]
 #   -p BIN    python with numpy [python3];  -B BIN bcftools [bcftools];  -Z BIN bgzip [bgzip]
 #   -e STR    extra genic_prescreen.py arguments, e.g. "--genic cds"
 # Needs next to IDX.fmd: IDX.fmd.len.gz and IDX.fmd.isa (or pass -i), or IDX.fmd.ssa. The .lift files are NOT used:
 # asmqc-idx re-derives pairwise anchors (unique in the reference AND in that assembly), as the FASTA route does.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-T=8; J=4; ISA=""; AWS=""; RB=ropebwt3; PY=python3; BC=bcftools; BZ=bgzip; EXTRA=""; LIST=""
+T=8; J=4; ISA=""; AWS=""; RB=phg-ropewalk; PY=python3; BC=bcftools; BZ=bgzip; EXTRA=""; LIST=""
 while getopts "x:r:g:o:l:i:t:j:a:b:p:B:Z:e:" o; do
   case $o in x) IDX=$OPTARG;; r) REF=$OPTARG;; g) GFF=$OPTARG;; o) OUT=$OPTARG;; l) LIST=$OPTARG;; i) ISA=$OPTARG;;
     t) T=$OPTARG;; j) J=$OPTARG;; a) AWS=$OPTARG;; b) RB=$OPTARG;; p) PY=$OPTARG;; B) BC=$OPTARG;; Z) BZ=$OPTARG;; e) EXTRA=$OPTARG;;

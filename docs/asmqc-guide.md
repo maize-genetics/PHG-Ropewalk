@@ -1,6 +1,6 @@
 # Screening assemblies with `asmqc` — user guide
 
-This guide explains what `ropebwt3 asmqc-fa` and `ropebwt3 asmqc` do, when to use them, and how to run a
+This guide explains what `phg-ropewalk asmqc-fa` and `phg-ropewalk asmqc` do, when to use them, and how to run a
 screening of new assemblies from start to finish. For the algorithm, every output column and the
 validation numbers, see the technical reference [asmqc.md](asmqc.md).
 
@@ -68,14 +68,14 @@ structural check of lines that are already indexed, in seconds.
 
 ## Quick start
 
-Build ropebwt3 (`make`), then:
+Build phg-ropewalk (`make`), then:
 
 ```sh
 # one candidate
-ropebwt3 asmqc-fa -t 24 B73.fa candidate.fa > candidate.qc.tsv
+phg-ropewalk asmqc-fa -t 24 B73.fa candidate.fa > candidate.qc.tsv
 
 # a batch: the reference's anchor table is built once and reused for every assembly
-ropebwt3 asmqc-fa -t 24 --chains batch.chains.tsv --variants batch.variants.tsv \
+phg-ropewalk asmqc-fa -t 24 --chains batch.chains.tsv --variants batch.variants.tsv \
     B73.fa lineA.fa lineB.fa lineC.fa > batch.qc.tsv
 
 # one row per line with flags for review
@@ -179,19 +179,19 @@ no record (missing, as in a gVCF), so "equal to the reference" and "unknown" sta
 ```sh
 mkdir -p gvcf   # the --gvcf directory must exist
 # from FASTA
-ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
+phg-ropewalk asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
 # from a pangenome index: no FASTA; all assemblies, or a subset (names = taxon prefixes in the index)
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ idx.fmd > qc.tsv
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt idx.fmd > qc.tsv
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ idx.fmd Zm-Oh43-REFERENCE-NAM-1-0
-# compress + index (htslib is not linked into ropebwt3)
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ idx.fmd > qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt idx.fmd > qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ idx.fmd Zm-Oh43-REFERENCE-NAM-1-0
+# compress + index (htslib is not linked into phg-ropewalk)
 for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done
 ```
 
 **Inputs of `asmqc-idx`.** `idx.fmd` with `idx.fmd.len.gz` (sequence names and lengths) and entry points
-for extraction: `idx.fmd.isa` (`ropebwt3 isa`), or `--isa FILE`, or else they are derived from `idx.fmd.ssa`
+for extraction: `idx.fmd.isa` (`phg-ropewalk isa`), or `--isa FILE`, or else they are derived from `idx.fmd.ssa`
 at start-up. The FMD is memory-mapped (shared by concurrent runs; `--no-mmap` to load it). Sequence names
-must be `<taxon>_<label>` (as `ropebwt3 build` on PHG-renamed FASTAs gives; the taxon is the text before
+must be `<taxon>_<label>` (as `phg-ropewalk build` on PHG-renamed FASTAs gives; the taxon is the text before
 the first `_`, so `--ref-prefix` and listed taxa cannot contain `_`); the reference is the taxon
 given by `--ref-prefix`. Each selected assembly and the reference are extracted (parallel 1-Mb chunks) into
 memory and passed to exactly the asmqc-fa code, so `asmqc-idx` writes the same QC table, chains, variants
@@ -229,7 +229,7 @@ So for every record the assembly sequence `ASM_Start..ASM_End`, in reference ori
 reference bases for a block), and e.g. the sample's own flanks of a SNP are the assembly bases on either side of
 `ASM_Start` (reverse-complement them on `-`). These are the maf-to-gvcf-converter conventions. `--gvcf` keeps
 4 more bytes per reference base of the chromosome being written for these positions. Positions are VCF `Integer`
-(32-bit signed): sequence lengths in a ropebwt3 index are 32-bit, and `asmqc-fa` stops with an error on a FASTA
+(32-bit signed): sequence lengths in an index are 32-bit, and `asmqc-fa` stops with an error on a FASTA
 sequence longer than 2,147,483,647 bp, so every written position fits.
 
 The rule holds wherever the records come from one alignment. It fails for a few records (cassava BGM-2098-hap1 vs
@@ -285,7 +285,7 @@ flowchart LR
   S --> R{Review flags}
   R -->|pass| P[Pass list]
   R -->|fail / fix assembly| X[Excluded or reassembled]
-  P --> I[Build the pangenome index<br/>ropebwt3 build ...]
+  P --> I[Build the pangenome index<br/>phg-ropewalk build ...]
 ```
 
 1. Run the batch and the summary.

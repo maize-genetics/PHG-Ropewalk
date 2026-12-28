@@ -13,8 +13,8 @@ are not a validated replacement for it (see "How far to trust it").
 ## Before you start
 
 Ask the user for every path (binary, reference FASTA or index, assemblies, output directory, and for the screen
-optionally a GFF3 of the reference). Check the binary has the commands: `ropebwt3 asmqc-fa` must list `--gvcf`,
-and `ropebwt3 asmqc-idx` must print a usage text. If either is missing, the build is too old.
+optionally a GFF3 of the reference). Check the binary has the commands: `phg-ropewalk asmqc-fa` must list `--gvcf`,
+and `phg-ropewalk asmqc-idx` must print a usage text. If either is missing, the build is too old.
 
 **Names decide everything.** Read this before running:
 
@@ -34,18 +34,18 @@ From FASTA files (one or many assemblies per call; the reference is read once):
 
 ```sh
 mkdir -p gvcf   # the --gvcf directory must exist
-ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ REF.fa lineA.fa lineB.fa > qc.tsv
+phg-ropewalk asmqc-fa -t 16 --gvcf gvcf/ REF.fa lineA.fa lineB.fa > qc.tsv
 ```
 
 From an existing index, with no FASTA (all assemblies, a list, or named ones):
 
 ```sh
-ropebwt3 asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ INDEX.fmd > qc.tsv
-ropebwt3 asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ --lines names.txt INDEX.fmd > qc.tsv
-ropebwt3 asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ INDEX.fmd NAME1 NAME2 > qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ INDEX.fmd > qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ --lines names.txt INDEX.fmd > qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=REF -t 16 --gvcf gvcf/ INDEX.fmd NAME1 NAME2 > qc.tsv
 ```
 
-Then compress and index (ropebwt3 does not do this itself):
+Then compress and index (phg-ropewalk does not do this itself):
 
 ```sh
 for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done
@@ -70,7 +70,7 @@ Many assemblies against one reference, from FASTA (runs the calls above, then th
 
 ```sh
 scripts/genic-prescreen/prescreen_from_fasta.sh -r REF.fa -n REF-NAME -l lines.tsv -o OUT -t 16 -j 4 \
-    [-g REF.gff3] -b /path/to/ropebwt3 -p python -B bcftools -Z bgzip
+    [-g REF.gff3] -b /path/to/phg-ropewalk -p python -B bcftools -Z bgzip
 ```
 
 `lines.tsv` has one assembly per line: `name<TAB>fasta`. From an existing index use `prescreen_from_index.sh`

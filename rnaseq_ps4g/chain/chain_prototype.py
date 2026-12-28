@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prototype: unite a read's SMEMs by colinear chaining + strict set intersection.
 
-Reads `ropebwt3 mem -p N` output and emits a per-read PS4G file
+Reads `phg-ropewalk mem -p N` output and emits a per-read PS4G file
 (readName, refContig, refPos, gameteSet), one row per exon SEGMENT, carrying the
 whole-read intersection of the informative colinear SMEM gamete sets.
 
@@ -19,7 +19,7 @@ junction-spanning matches like the r000001 Mo17 hit) have no reference hit and a
 excluded here -- lift projection for genuine carrier-only SMEMs is a later step.
 
 Usage:
-  ropebwt3 mem -l 19 -p 16 idx.fmd reads.fq | \
+  phg-ropewalk mem -l 19 -p 16 idx.fmd reads.fq | \
     chain_prototype.py --gametes gametes.tsv --ref-prefix B73 > reads.ps4g
 """
 import argparse

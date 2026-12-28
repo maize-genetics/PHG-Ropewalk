@@ -2322,7 +2322,7 @@ static int refmap_err_calibrate(pipeline_t *p, const char *fn1, const char *fn2,
 			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to open --err-hist file '%s'\n", o->err_hist_fn);
 			return -1;
 		}
-		fprintf(hf, "#ropebwt3 refmap error profile: events = edits explaining the read against one carrier of its exact core%s\n",
+		fprintf(hf, "#phg-ropewalk refmap error profile: events = edits explaining the read against one carrier of its exact core%s\n",
 				p->err_edit? " (edit mode: per base, overhang = its length)" : "");
 		fprintf(hf, "#calibration %s=%ld\n", nm == 2? "pairs" : "reads", (long)n_frag);
 		fprintf(hf, "unit\tk\tcount\tfrac\tcum_frac\terr_expected\tpost_err\n");
@@ -3853,7 +3853,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		opt.swo.flag |= RB3_SWF_E2E | RB3_SWF_HAPDIV;
 
 	if (argc - o.ind < 2) {
-		fprintf(stdout, "Usage: ropebwt3 %s [options] <idx.fmr> <seq.fa> [...]\n", argv[0]);
+		fprintf(stdout, "Usage: phg-ropewalk %s [options] <idx.fmr> <seq.fa> [...]\n", argv[0]);
 		fprintf(stderr, "Options:\n");
 		if (strcmp(argv[0], "mem") == 0 || strcmp(argv[0], "search") == 0) {
 			fprintf(stderr, "  -l INT      min MEM length [%ld]\n", (long)opt.min_len);
@@ -3871,7 +3871,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		}
 		if (strcmp(argv[0], "refmap") == 0) {
 			fprintf(stderr, "  --ref-prefix=STR  reference = sequences whose name starts with STR [required]\n");
-			fprintf(stderr, "  --lift=FILE       REQUIRED (standard): project assembly hits via a `ropebwt3 lift` map\n");
+			fprintf(stderr, "  --lift=FILE       REQUIRED (standard): project assembly hits via a `phg-ropewalk lift` map\n");
 			fprintf(stderr, "  --walk            opt in to the DEPRECATED flank-walking path instead of --lift\n");
 			fprintf(stderr, "  --max-walk=NUM    DEPRECATED (--walk only) max bases to walk per flank [%d]\n", opt.max_walk);
 			fprintf(stderr, "  --walk-mode=STR   DEPRECATED (--walk only) consensus|strict|per-assembly [consensus]\n");
@@ -3989,7 +3989,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 			fprintf(stderr, "  --chain-max-occ=INT  skip SMEMs whose FM interval exceeds this [auto: min(2*#samples,256)]\n");
 			fprintf(stderr, "  --ref-fasta=FILE  reference/pangenome FASTA -> GT-AG splice check on intron-gap links\n");
 			fprintf(stderr, "  --splice-min=INT  ref gap size above which the GT-AG check applies [%d]\n", opt.splice_min);
-			fprintf(stderr, "  --lift=FILE       `ropebwt3 lift` map; enables PAV breakpoint anchoring: reads with\n");
+			fprintf(stderr, "  --lift=FILE       `phg-ropewalk lift` map; enables PAV breakpoint anchoring: reads with\n");
 			fprintf(stderr, "                    no reference SMEM emit one `pav:<contig>` row at the nearest\n");
 			fprintf(stderr, "                    reference breakpoint, plus a 5th column (1 = true insertion,\n");
 			fprintf(stderr, "                    0 = colinear = a divergent allele, not a PAV)\n");
@@ -4188,7 +4188,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		// output. Require an explicit choice instead of defaulting to the bad one.
 		if (opt.algo == RB3_SA_REFMAP && opt.lift_fn == 0 && !opt.allow_walk) {
 			if (rb3_verbose >= 1)
-				fprintf(stderr, "ERROR: refmap needs --lift=FILE (the standard path; build it with `ropebwt3 lift`).\n"
+				fprintf(stderr, "ERROR: refmap needs --lift=FILE (the standard path; build it with `phg-ropewalk lift`).\n"
 								"       Flank walking is DEPRECATED and no longer the default; pass --walk to opt in.\n");
 			return 1;
 		}
@@ -4347,7 +4347,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 			if (p.ed_npy) rb3_ed_npy_header(p.ed_fp, 0, p.ed_gtab->n_gamete + 2); // rewritten at the end
 			else {
 				int32_t a;
-				fprintf(p.ed_fp, "#ropebwt3 refmap --ed-stats: best edit distance (substitutions + indel bases + unaligned read bases)\n");
+				fprintf(p.ed_fp, "#phg-ropewalk refmap --ed-stats: best edit distance (substitutions + indel bases + unaligned read bases)\n");
 				fprintf(p.ed_fp, "#to each assembly; NA = none within cap %d reachable from %d exact tiles; best = over the panel,\n", opt.ed_cap, opt.ed_tiles);
 				fprintf(p.ed_fp, "#n_best = assemblies at best, wrong = closest distinct wrong copy (> best+1); flags T truncated,\n");
 				fprintf(p.ed_fp, "#R repetitive tile skipped, N no usable tile, L some copies not located; tiles = complete exact\n");
@@ -4416,7 +4416,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		kstring_t cmd = {0,0,0};
 		int32_t k;
 		RM_TSTART(t0);
-		rb3_sprintf_lite(&cmd, "ropebwt3");
+		rb3_sprintf_lite(&cmd, "phg-ropewalk");
 		for (k = 0; k < argc; ++k) rb3_sprintf_lite(&cmd, " %s", argv[k]);
 		rb3_ps4g_set_threads(opt.n_threads);
 		rb3_ps4g_npy_finalize(p.ps4g_acc, p.gtab, p.fmi.sid, p.label_bed, opt.npy_binary,

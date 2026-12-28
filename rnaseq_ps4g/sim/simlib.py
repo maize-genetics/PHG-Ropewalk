@@ -5,7 +5,7 @@ Provides:
   - FASTA read/write
   - GFF3 write
   - Block-based genotype<->reference exact coordinate map (EditMap)
-  - gamete indexing matching ropebwt3 ps4g.c: the gamete is the sequence name up
+  - gamete indexing matching phg-ropewalk ps4g.c: the gamete is the sequence name up
     to the first '_', gametes are numbered 0..N-1 in *sorted* unique-name order,
     so simulator indices equal the aligner's and GRITS's by construction.
   - oracle_set: exact-substring membership of a sequence across all genotypes
@@ -99,7 +99,7 @@ def contig_of(seqname):
 
 def gamete_index(names):
     """names: iterable of gamete (sample) names. Returns {name: index} numbered
-    0..N-1 in sorted unique-name order -- identical to ropebwt3 ps4g.c."""
+    0..N-1 in sorted unique-name order -- identical to phg-ropewalk ps4g.c."""
     uniq = sorted(set(names))
     return {n: i for i, n in enumerate(uniq)}
 

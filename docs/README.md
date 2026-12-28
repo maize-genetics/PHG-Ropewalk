@@ -24,7 +24,7 @@ order follows the README.
 
 Scripts with their own documentation: [../scripts/genic-prescreen/README.md](../scripts/genic-prescreen/README.md)
 (SNP-run screen; [VALIDATION.md](../scripts/genic-prescreen/VALIDATION.md)), and the Claude Code skill
-[../.claude/skills/ropebwt3-phg/SKILL.md](../.claude/skills/ropebwt3-phg/SKILL.md) (index build, check and extension
+[../.claude/skills/phg-ropewalk/SKILL.md](../.claude/skills/phg-ropewalk/SKILL.md) (index build, check and extension
 scripts).
 
 ## Design notes and history (background only)
@@ -32,7 +32,7 @@ scripts).
 The pages in this section and the next are **working notes and history**, not user documentation. They record how a
 feature was planned, built, tested and measured, in the code's own terms, and are kept as written at the time for
 background. Each carries a banner saying so. Option names, defaults and outputs may have changed since: where they
-disagree with the pages above or with `ropebwt3 <command>`, the pages above and the usage text are current.
+disagree with the pages above or with `phg-ropewalk <command>`, the pages above and the usage text are current.
 
 | Page | Topic |
 |---|---|

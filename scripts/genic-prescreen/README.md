@@ -4,7 +4,7 @@
 aligned with AnchorWave (as in PHG gVCFs)? Colleagues see PlantCAD zero-shot score peaks that cluster in such runs
 and want to mask or down-weight them without running AnchorWave.
 
-**Idea.** The fast assembly-QC caller (`ropebwt3 asmqc-fa` / `asmqc-idx --gvcf`) pins the alignment with dense
+**Idea.** The fast assembly-QC caller (`phg-ropewalk asmqc-fa` / `asmqc-idx --gvcf`) pins the alignment with dense
 unique 100-mers. Where AnchorWave forces a base-for-base alignment through divergent or non-homologous sequence
 (dense SNP runs), this caller usually reports a deletion, a replacement (deletion + inserted sequence), or it also
 aligns the stretch and reports dense SNPs itself. The prescreen reads one asmqc gVCF and flags those places.
@@ -16,7 +16,7 @@ No AnchorWave, no assembly FASTA, no deep-learning model.
 |---|---|
 | `genic_prescreen.py` | the prescreen (one asmqc gVCF -> flagged intervals, per-gene and per-window summaries) |
 | `awscore_runs.c` | quick forced global alignment under AnchorWave's scoring (ksw2), used for the replacement ESTIMATE columns |
-| `prescreen_from_index.sh` | one command from an existing ropebwt3 pangenome index (runs `asmqc-idx`, then the prescreen) |
+| `prescreen_from_index.sh` | one command from an existing PHG-Ropewalk pangenome index (runs `asmqc-idx`, then the prescreen) |
 | `run_lines.sh` | many lines in parallel from existing asmqc gVCFs (optionally + validation) |
 | `prescreen_from_fasta.sh` | many assembly FASTAs vs one reference FASTA: asmqc-fa -> gVCF -> prescreen `--bed` -> recurrence (+ gene matrix), resumable |
 | `recurrence_bed.py` | many `<line>.flagged.bed` of one reference -> per-segment count of lines flagged (+ merged regions flagged in >= N lines) |
@@ -24,26 +24,26 @@ No AnchorWave, no assembly FASTA, no deep-learning model.
 | `gene_matrix.py` | genes x assemblies matrix of the per-gene score |
 | `eval_aw.py`, `summarize.py` | validation against AnchorWave gVCFs (truth runs, recall/precision, run character, estimate reliability) |
 
-Build the estimator once (run `make` in the repository root first so that `ksw2_extd2_sse.o` and `kalloc.o` exist; ROPEBWT3_SRC = repository root):
+Build the estimator once (run `make` in the repository root first so that `ksw2_extd2_sse.o` and `kalloc.o` exist; PHG_ROPEWALK_SRC = repository root):
 
 ```sh
-gcc -O2 -I$ROPEBWT3_SRC awscore_runs.c $ROPEBWT3_SRC/ksw2_extd2_sse.o $ROPEBWT3_SRC/kalloc.o -o awscore_runs
+gcc -O2 -I$PHG_ROPEWALK_SRC awscore_runs.c $PHG_ROPEWALK_SRC/ksw2_extd2_sse.o $PHG_ROPEWALK_SRC/kalloc.o -o awscore_runs
 ```
 
 ## Running
 
-From existing asmqc gVCFs (`ropebwt3 asmqc-fa --gvcf` or `asmqc-idx --gvcf`):
+From existing asmqc gVCFs (`phg-ropewalk asmqc-fa --gvcf` or `asmqc-idx --gvcf`):
 
 ```sh
 python genic_prescreen.py --gvcf LINE.g.vcf.gz --out-prefix out/LINE \
     [--gff B73.gff3] [--chains LINE.chains.tsv] [--awscore ./awscore_runs] [--peaks peaks.bed] [--bcftools bcftools]
 ```
 
-From an existing ropebwt3 index (no FASTA): one command, assemblies by name (or `all`):
+From an existing PHG-Ropewalk index (no FASTA): one command, assemblies by name (or `all`):
 
 ```sh
 prescreen_from_index.sh -x IDX.fmd -i IDX_b12.isa -r B73 -g B73.gff3 -o OUT -t 8 -j 4 -a ./awscore_runs \
-    -b /path/to/ropebwt3  -p python  -B bcftools  -Z bgzip   Zm-Oh43-REFERENCE-NAM-1-0 Zm-Mo17-REFERENCE-CAU-2-0
+    -b /path/to/phg-ropewalk  -p python  -B bcftools  -Z bgzip   Zm-Oh43-REFERENCE-NAM-1-0 Zm-Mo17-REFERENCE-CAU-2-0
 #   or  -l taxa.txt   or  all
 ```
 
@@ -76,7 +76,7 @@ Genome-wide mode (no `--gff`) is slower and larger: 6-16 min and 3-6.5 GB per as
 
 ```sh
 prescreen_from_fasta.sh -r REF.fa[.gz] -n REF_NAME -l lines.tsv -o OUT -t 16 -j 4 [-g REF.gff3[.gz]] [-m rename.tsv] [-M 5] [-D] \
-    -b /path/to/ropebwt3 -p python -B bcftools -Z bgzip
+    -b /path/to/phg-ropewalk -p python -B bcftools -Z bgzip
 ```
 
 `lines.tsv` = `name<TAB>fasta` (names dash-only: asmqc takes the taxon from the file name up to the first '.', and

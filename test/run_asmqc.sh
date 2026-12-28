@@ -1,5 +1,5 @@
 #!/bin/bash
-# End-to-end test for `ropebwt3 asmqc` (lift mode) and `ropebwt3 asmqc-fa` (FASTA mode) on a synthetic
+# End-to-end test for `phg-ropewalk asmqc` (lift mode) and `phg-ropewalk asmqc-fa` (FASTA mode) on a synthetic
 # reference/assembly pair with planted events at known positions (test/make_asmqc_fixture.py):
 # SNPs, small indels, a replacement, a large insertion and deletion, an inversion, a translocation,
 # and a solo LTR against a full LTR element. Also smoke-tests scripts/asmqc_summary.py.
@@ -7,7 +7,7 @@
 # Run via `make test` from the repository root, or `cd test && ./run_asmqc.sh` after `make`.
 set -u
 cd "$(dirname "$0")"
-RB=../ropebwt3
+RB=../phg-ropewalk
 TMP=tmp_asmqc
 PY=${PY:-python3}
 rm -rf "$TMP"; mkdir -p "$TMP"

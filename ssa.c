@@ -942,7 +942,7 @@ int main_ssa(int argc, char *argv[])
 		else if (c == 'o') fn = o.arg;
 	}
 	if (argc == o.ind) {
-		fprintf(stderr, "Usage: ropebwt3 ssa [options] <in.fmd>\n");
+		fprintf(stderr, "Usage: phg-ropewalk ssa [options] <in.fmd>\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -t INT     number of threads [%d]\n", n_threads);
 		fprintf(stderr, "  -s INT     sample rate one SA per 2**INT bases [%d]\n", ssa_shift);

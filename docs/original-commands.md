@@ -22,7 +22,7 @@ that is what [`refmap`](refmap.md) and [`chain`](chain.md) are for.
 
 ## `mem`: super-maximal exact matches
 
-`ropebwt3 mem [options] <idx.fmd> <seq.fa> [...]`. Output: query name, start, end, number of hits (and positions
+`phg-ropewalk mem [options] <idx.fmd> <seq.fa> [...]`. Output: query name, start, end, number of hits (and positions
 with `-p`).
 
 | Option | Meaning [default] |
@@ -37,7 +37,7 @@ with `-p`).
 
 ## `sw`: local alignment (revised BWA-SW), PAF output
 
-`ropebwt3 sw [options] <idx.fmd> <seq.fa> [...]`.
+`phg-ropewalk sw [options] <idx.fmd> <seq.fa> [...]`.
 
 | Option | Meaning [default] |
 |---|---|
@@ -63,7 +63,7 @@ with `-p`).
 
 ## `hapdiv`: haplotype diversity with sliding k-mers
 
-`ropebwt3 hapdiv [options] <idx.fmd> <seq.fa> [...]`: `-a INT` annotate sliding INT-mers [101], `-w INT` step [50],
+`phg-ropewalk hapdiv [options] <idx.fmd> <seq.fa> [...]`: `-a INT` annotate sliding INT-mers [101], `-w INT` step [50],
 and the alignment options of `sw` (`-N -m -A -B -O -E -C -y`, same defaults). Output columns are described in the
 [README](../README.md#e2e).
 
@@ -75,7 +75,7 @@ and the alignment options of `sw` (`-N -m -A -B -O -E -C -y`, same defaults). Ou
 | `kount` | `kount [-k INT k-mer length, 51] [-m INT minimum occurrence, 100] <in1.fmd> [in2.fmd ...]`: count high-occurrence k-mers |
 | `fa2kmer` | `fa2kmer [-k INT k-mer size, 151] [-w INT step, 50] <seq.fa> ...`: extract k-mers from FASTX |
 | `get` | `get <idx.fmd> <int> ...`: retrieve the i-th sequence of the BWT |
-| `version` | print the version number (the upstream number; it does not identify the fork's features) |
+| `version` | print the project name and the upstream ropebwt3 version it is based on (`PHG-Ropewalk (based on ropebwt3 3.10-r281)`); it does not identify the commit or the features. `--version` does the same |
 
 ## Paired-end `mem` and `sw` (fork addition)
 
@@ -117,7 +117,7 @@ placements fall from 1.8% to 1.5% of reads, at the cost of 1.5% of reads in-pane
 held-out line (whose divergence from every founder yields more discordant pairs).
 
 ```sh
-ropebwt3 mem --paired -p 1024 -t 16 pan.fmd R1.fq R2.fq > pe.mem.tsv
+phg-ropewalk mem --paired -p 1024 -t 16 pan.fmd R1.fq R2.fq > pe.mem.tsv
 ```
 
 ### <a name="sw-paired"></a>Paired-end `sw` (`--paired`)
@@ -143,7 +143,7 @@ fell from 12.0 to 8.7 assemblies, and wrong B73 placements from 4.2% to 1.8% of 
 slower than `mem --paired`.
 
 ```sh
-ropebwt3 sw --paired -p 1024 -t 16 pan.fmd R1.fq R2.fq > pe.paf
+phg-ropewalk sw --paired -p 1024 -t 16 pan.fmd R1.fq R2.fq > pe.paf
 ```
 
 More measurements, and the comparison with minimap2: [paired-end/PLAN.md](paired-end/PLAN.md).

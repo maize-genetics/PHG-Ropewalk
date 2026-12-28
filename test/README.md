@@ -6,7 +6,7 @@ Run everything with:
 make test
 ```
 
-from the repository root. This builds `ropebwt3` and the unit-test programs below, then runs them,
+from the repository root. This builds `phg-ropewalk` and the unit-test programs below, then runs them,
 `run_integration.sh` and `run_asmqc.sh`. Every program prints `N passed, M failed` and exits non-zero
 on a failure. For an AddressSanitizer build: `make clean && make asan=1 test`.
 

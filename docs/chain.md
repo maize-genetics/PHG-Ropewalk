@@ -9,10 +9,10 @@ segment at that segment's own start base.
 
 ```sh
 # RNAseq reads -> per-read PS4G rows (reference-anchored)
-ropebwt3 chain --ref-prefix=B73 -l 31 -t 20 pan.fmd reads.fq > reads.ps4g
+phg-ropewalk chain --ref-prefix=B73 -l 31 -t 20 pan.fmd reads.fq > reads.ps4g
 
 # optional: reject non-canonical introns using the reference sequence
-ropebwt3 chain --ref-prefix=B73 --ref-fasta B73_renamed.fa -l 31 -t 20 pan.fmd reads.fq
+phg-ropewalk chain --ref-prefix=B73 --ref-fasta B73_renamed.fa -l 31 -t 20 pan.fmd reads.fq
 ```
 
 Output columns: 1) read name, 2) reference contig, 3) reference position, 4) the
@@ -26,8 +26,8 @@ those reads are instead placed at the nearest reference **breakpoint**:
 
 ```sh
 # the same lift refmap uses (-k 50 -s 200, not the lift defaults; see lift.md)
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 20 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
-ropebwt3 chain --ref-prefix=B73 --lift pan.k50_s200.lift -l 31 -t 20 pan.fmd reads.fq
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 20 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+phg-ropewalk chain --ref-prefix=B73 --lift pan.k50_s200.lift -l 31 -t 20 pan.fmd reads.fq
 ```
 
 This adds a fifth column naming the row class, when the row is emitted with the
@@ -62,7 +62,7 @@ ambiguity by construction, since it never emits a coarse, prefix-only row.
 `.layout.tsv` sidecars, so downstream readers consume it unchanged:
 
 ```sh
-ropebwt3 chain --ref-prefix=B73 --lift pan.k50_s200.lift --lift-local-win=20000 -t 20 \
+phg-ropewalk chain --ref-prefix=B73 --lift pan.k50_s200.lift --lift-local-win=20000 -t 20 \
   --insertion-rows=ordinary --ps4g=reads.ps4g \
   --npy=reads.npy --anchor-dist-npy --anchor-dist-thresh=2000 \
   pan.fmd reads.fq > reads.tsv
@@ -122,13 +122,13 @@ after the `pav:` rows' 5th column. The insert size is estimated from pairs whose
 single-segment reference chains, or set with `--pe-isize`.
 
 ```sh
-ropebwt3 chain --ref-prefix=B73 --lift=pan.k50_s200.lift --paired --support=best --ps4g=pe.ps4g \
+phg-ropewalk chain --ref-prefix=B73 --lift=pan.k50_s200.lift --paired --support=best --ps4g=pe.ps4g \
   pan.fmd R1.fq R2.fq > pe.chain.tsv
 ```
 
 ## All options
 
-From `ropebwt3 chain` with no arguments. `Usage: ropebwt3 chain [options] <idx.fmd> <seq.fa> [...]`.
+From `phg-ropewalk chain` with no arguments. `Usage: phg-ropewalk chain [options] <idx.fmd> <seq.fa> [...]`.
 
 | Option | Meaning [default] |
 |---|---|
@@ -139,7 +139,7 @@ From `ropebwt3 chain` with no arguments. `Usage: ropebwt3 chain [options] <idx.f
 | `--chain-max-occ=INT` | skip SMEMs whose FM interval exceeds this [auto: min(2 x number of samples, 256)] |
 | `--ref-fasta=FILE` | reference/pangenome FASTA: GT-AG splice check on intron-gap links |
 | `--splice-min=INT` | reference gap above which the GT-AG check applies [10] |
-| `--lift=FILE` | `ropebwt3 lift` map; enables PAV breakpoint anchoring (above) |
+| `--lift=FILE` | `phg-ropewalk lift` map; enables PAV breakpoint anchoring (above) |
 | `--diverged-rows=STR` | routing of diverged rows: `ordinary`, `pav` or `drop` [ordinary] |
 | `--insertion-rows=STR` | routing of true-insertion rows: `ordinary` (inline at the exact median projected position), `pav` (grid-snapped, `pav:`-prefixed) or `drop` [pav] |
 | `--pav-grid=NUM` | snap the emitted `pav:` position to this grid; 0 = exact projected position [5000] |

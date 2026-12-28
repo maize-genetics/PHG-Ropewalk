@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Boundary consistency of `ropebwt3 extract --lift` on the simulated-pangenome fixture.
+"""Boundary consistency of `phg-ropewalk extract --lift` on the simulated-pangenome fixture.
 
   check_extract_junctions.py FIXTURE_DIR RB3 IDX.fmd LIFT [--min-consistent F] [-- extra extract args]
 

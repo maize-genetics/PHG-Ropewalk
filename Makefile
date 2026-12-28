@@ -4,7 +4,7 @@ CPPFLAGS=
 INCLUDES=
 OBJS=		libsais.o libsais64.o kalloc.o kthread.o misc.o io.o rld0.o bre.o rle.o rope.o mrope.o \
 			dawg.o fm-index.o ssa.o sais-ss.o build.o search.o bwa-sw.o lift.o ps4g.o hitcount.o pairing.o isa.o extract.o snap.o errprof.o edstats.o asmqc.o ksw2_extd2_sse.o
-PROG=		ropebwt3
+PROG=		phg-ropewalk
 LIBS=		-lpthread -lz -lm
 
 ifneq ($(asan),)
@@ -40,7 +40,7 @@ ksw2_extd2_sse.o:ksw2_extd2_sse.c ksw2.h kalloc.h
 		@if [ -z "$(KSW2_FLAGS)" ]; then echo "ERROR: ksw2 needs x86 (SSE4.1) or ARM (NEON); unknown arch '$(arch)' (set arch=x86_64 or arch=arm64)" >&2; exit 1; fi
 		$(CC) -c $(CFLAGS) $(KSW2_FLAGS) -DHAVE_KALLOC $(CPPFLAGS) $(INCLUDES) $< -o $@
 
-ropebwt3:$(OBJS) main.o
+$(PROG):$(OBJS) main.o
 		$(CC) $(CFLAGS) $^ -o $@ $(LIBS)
 
 rld0.o:rld0.c rld0.h bre.h

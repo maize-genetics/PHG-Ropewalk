@@ -15,7 +15,7 @@ exact by construction so every tuning knob can be scored against known answers.
 ```
 sim/
   simlib.py       FASTA/GFF I/O, EditMap (exact genotype<->reference coords),
-                  gamete indexing (matches ropebwt3 ps4g.c), oracle sets
+                  gamete indexing (matches ps4g.c), oracle sets
   sim_genomes.py  synthetic pangenome: conserved exons + churned introns/
                   intergenic + PAV  ->  FASTAs, GFF, exact coord maps, gamete map
   sim_rnaseq.py   splice mRNA -> expression-weighted fragments -> 150 bp reads
@@ -54,7 +54,7 @@ write all outputs to an explicit `--outdir`, never into the repo.
   (`simlib.EditMap`), so read reference coordinates and oracle sets are exact.
 - **Mutations in lowercase.** Non-ancestral bases (substitutions, insertions,
   duplications) are lowercased in the genotype FASTAs so they are visible on
-  inspection; the reference (ancestral) stays uppercase. `ropebwt3` folds case
+  inspection; the reference (ancestral) stays uppercase. `phg-ropewalk` folds case
   and `read_fasta` uppercases, so this is cosmetic — index, reads and oracle are
   all case-normalized.
 - **Oracle set.** The maximal gamete set for a read segment = genotypes whose
@@ -133,5 +133,5 @@ alongside the ~1.1/read of genuine `IBS founders`. A visual report is at
      on collapse (max core length per `(pos,gameteSet)` row), and append a
      `smemLen` column in `rb3_ps4g_npy_finalize` (GRITS parses by column name, so
      an extra column is compatible).
-  2. *Python post-process* — a thin joiner over `ropebwt3 mem` SMEM output (which
+  2. *Python post-process* — a thin joiner over `phg-ropewalk mem` SMEM output (which
      already reports match lengths) that annotates the PS4G rows, no C change.

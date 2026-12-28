@@ -1,6 +1,6 @@
 # The lift "second SSA" — how the carrier→reference liftover is built
 
-`ropebwt3 lift` builds a **second SSA**: a per-carrier→reference coordinate map
+`phg-ropewalk lift` builds a **second SSA**: a per-carrier→reference coordinate map
 that lets `refmap --lift` place a read by *projecting* a carrier hit to the
 reference instead of walking outward through the carriers. This document explains
 the construction. For why it exists and the measured payoff (precision 57→95.5%,
@@ -100,6 +100,6 @@ regions.
 ## Build & use
 
 ```sh
-ropebwt3 lift --ref-prefix=B73 -k 100 -s 2000 -t 20 -o nam4.lift nam4.fmd B73.chr.fa.gz
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift nam4.lift -t 20 nam4.fmd reads.fa
+phg-ropewalk lift --ref-prefix=B73 -k 100 -s 2000 -t 20 -o nam4.lift nam4.fmd B73.chr.fa.gz
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift nam4.lift -t 20 nam4.fmd reads.fa
 ```

@@ -1,4 +1,4 @@
-# ropebwt3 for GRITS: what was added and how it works
+# PHG-Ropewalk for GRITS: what was added and how it works
 
 A plain-language summary of everything in this branch. Each section says what a feature is for, how it works in a
 few sentences, and which flags turn it on. Every new option is **off by default**: with none of them set, output
@@ -7,11 +7,11 @@ is byte-identical to what it was before. The detailed design notes, test results
 
 ## The big picture
 
-GRITS imputes a sample's genome as a mosaic of known founder genomes. ropebwt3 does the first step: for each
+GRITS imputes a sample's genome as a mosaic of known founder genomes. PHG-Ropewalk does the first step: for each
 sequencing read it works out (1) where the read sits on the B73 reference and (2) which founders the read matches.
 `refmap` writes this as a table of reference positions × founders (`--ps4g`, `--npy`), which the GRITS model reads.
 
-All founders plus B73 live in one FM-index. A **lift** file (`ropebwt3 lift`) records "anchors": short sequences
+All founders plus B73 live in one FM-index. A **lift** file (`phg-ropewalk lift`) records "anchors": short sequences
 that occur once in B73 and at a matching place in a founder. Anchors are what let a position in a founder be
 translated into a B73 position.
 
@@ -105,10 +105,10 @@ you collapse identical reads first and keep their counts.
 ## The recommended GRITS command
 
 ```sh
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o idx.k50s200.lift idx.fmd B73.fa  # once per index
-ropebwt3 isa idx.fmd                                                                   # once per index (for extract)
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o idx.k50s200.lift idx.fmd B73.fa  # once per index
+phg-ropewalk isa idx.fmd                                                                   # once per index (for extract)
 
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=idx.k50s200.lift -t 16 \
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=idx.k50s200.lift -t 16 \
   --anchor-dist-npy --anchor-dist-thresh=2000 --ps4g=out.ps4g --npy=out.npy \
   --lift-local-win=20000 --lift-chain-nb=3 --lift-chain-interp \
   --placed-min-chr-agree=1 --exact-min-asm-agree=1 --exact-max-ref-hits=1 --placed-max-spread=1000000 --min-core-len=100 \

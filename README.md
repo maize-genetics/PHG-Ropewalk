@@ -1,15 +1,22 @@
-# ropebwt3-phg
+# PHG-Ropewalk
 
-A fork of [ropebwt3](https://github.com/lh3/ropebwt3) by Heng Li (MIT licence) for plant pangenomes. Many genome
-assemblies of a species go into one compressed FM-index; one of them is the **reference**. On top of the original
-commands, the fork adds a map from every assembly to the reference (`lift`), read placement on the reference
+PHG-Ropewalk (formerly ropebwt3-phg) is the maize-genetics fork of [ropebwt3](https://github.com/lh3/ropebwt3)
+by Heng Li (MIT licence), for plant pangenomes. Many genome assemblies of a species go into one compressed
+FM-index; one of them is the **reference**. On top of the original commands, PHG-Ropewalk adds a map from every assembly to the reference (`lift`), read placement on the reference
 through the pangenome (`refmap`, `chain`), fast assembly QC and SNP/indel calls (`asmqc-fa`, `asmqc-idx`,
 `asmqc`), and sequence extraction by coordinate (`isa`, `extract`). It produces the read matrices used by the
 GRITS founder-imputation pipeline. The original code, licence and attribution are kept: see
 [`LICENSE.txt`](LICENSE.txt), [`NOTICE`](NOTICE) and [Citation](#cite).
 
-The binary is still called `ropebwt3`. Every command prints its options when run with no arguments; the
+The command is `phg-ropewalk`. Every command prints its options when run with no arguments; the
 [documentation index](docs/README.md) lists every page.
+
+**Coming from ropebwt3-phg / `ropebwt3`?** The command was renamed from `ropebwt3` to `phg-ropewalk`; `make`
+builds only `phg-ropewalk`, so scripts that call `ropebwt3` must be updated, for example
+`sed -i -E 's#(^|[^[:alnum:]_.-])ropebwt3([^[:alnum:]_-]|$)#\1phg-ropewalk\2#g' my_pipeline.sh` (GNU sed; check
+the result, as it also renames comments and `lh3/ropebwt3` links). Every subcommand and option is unchanged, the original ropebwt3 commands are all
+still there, and existing indexes, lifts and other files work as before. The skill scripts read the binary from
+`PHG_ROPEWALK` (the old `ROPEBWT3` variable is still honoured).
 
 ## Contents
 
@@ -23,8 +30,8 @@ The binary is still called `ropebwt3`. Every command prints its options when run
 ## <a name="start"></a>Getting started
 
 ```sh
-git clone https://github.com/maize-genetics/ropebwt3-phg
-cd ropebwt3-phg
+git clone https://github.com/maize-genetics/PHG-Ropewalk
+cd PHG-Ropewalk
 make          # needs gcc and zlib; "make omp=0" if the compiler has no OpenMP (sh build-omp.sh for Apple clang + OpenMP)
               # x86-64 and ARM (Apple silicon, aarch64 Linux) both build; on ARM, ksw2 goes through sse2neon
 make test     # optional: unit and end-to-end tests
@@ -40,7 +47,7 @@ calls and read placements out of it, with the real-data command for each step.
 Contigs must be named `<Assembly>_<contig>` (for example `B73_chr1`, `Oh43_chr1`): the text before the first `_` is
 the assembly, so assembly names cannot contain `_`. The reference is selected by name prefix (`--ref-prefix=B73`).
 
-A [Claude Code](https://claude.com/claude-code) skill in [`.claude/skills/ropebwt3-phg/`](.claude/skills/ropebwt3-phg/SKILL.md)
+A [Claude Code](https://claude.com/claude-code) skill in [`.claude/skills/phg-ropewalk/`](.claude/skills/phg-ropewalk/SKILL.md)
 walks through building and extending an index, assembly QC, variant calls, `refmap` for GRITS, `extract` and
 troubleshooting; its scripts (resumable index build, index check, adding assemblies) are plain bash.
 
@@ -51,12 +58,12 @@ positions), `pan.fmd.len.gz` (contig names and lengths, in index order) and the 
 (anchors from every assembly to the reference). `pan.fmd.isa` (optional) speeds up extraction.
 
 ```sh
-ropebwt3 build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa   # reference first
+phg-ropewalk build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa   # reference first
 cat B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
-ropebwt3 ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
-ropebwt3 isa pan.fmd
-.claude/skills/ropebwt3-phg/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
+phg-ropewalk ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+phg-ropewalk isa pan.fmd
+.claude/skills/phg-ropewalk/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
 ```
 
 - **Build and extend** (`build`, `ssa`, `.len.gz`, adding assemblies with `build -i`, `merge`, `check_index.sh`,
@@ -79,11 +86,11 @@ ropebwt3 isa pan.fmd
 | Regions where a forced alignment gives runs of false SNPs | `scripts/genic-prescreen/` | [docs/variant-calls.md](docs/variant-calls.md#the-snp-run-screen), [scripts/genic-prescreen/README.md](scripts/genic-prescreen/README.md) |
 
 ```sh
-ropebwt3 extract pan.fmd Oh43_chr1:1000000-1008000                                   # Oh43's own coordinates
-ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
+phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000                                   # Oh43's own coordinates
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
 mkdir -p gvcf                                                                        # --gvcf DIR must exist
-ropebwt3 asmqc-fa -t 16 --chains batch.chains.tsv --gvcf gvcf/ B73.fa lineA.fa lineB.fa > batch.qc.tsv
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv
+phg-ropewalk asmqc-fa -t 16 --chains batch.chains.tsv --gvcf gvcf/ B73.fa lineA.fa lineB.fa > batch.qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv
 python3 scripts/asmqc_summary.py --qc batch.qc.tsv --chains batch.chains.tsv --out-tsv batch.summary.tsv
 ```
 
@@ -101,10 +108,10 @@ with a toy pangenome: [docs/refmap.md](docs/refmap.md#walk-through-a-toy-pangeno
 
 ```sh
 # general use
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 pan.fmd reads.fq.gz > reads.tsv
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 pan.fmd reads.fq.gz > reads.tsv
 
 # GRITS (take the exact command from the GRITS run guide; this is the set it uses)
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=pan.k50_s200.lift -t 16 \
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=pan.k50_s200.lift -t 16 \
   --ps4g=raw.ps4g --npy=raw.npy --anchor-dist-npy --anchor-dist-thresh=2000 \
   --lift-local-win=20000 --lift-chain-nb=3 --lift-chain-interp \
   --placed-min-chr-agree=1 --exact-min-asm-agree=1 --exact-max-ref-hits=1 \
@@ -129,7 +136,7 @@ carry every segment, and with `--lift` places reads from sequence absent from th
 breakpoint. Same `--ps4g` / `--npy` outputs: [docs/chain.md](docs/chain.md).
 
 ```sh
-ropebwt3 chain --ref-prefix=B73 --lift=pan.k50_s200.lift -l 31 -t 16 pan.fmd rnaseq.fq.gz > reads.tsv
+phg-ropewalk chain --ref-prefix=B73 --lift=pan.k50_s200.lift -l 31 -t 16 pan.fmd rnaseq.fq.gz > reads.tsv
 ```
 
 Deprecated `refmap` modes (`--walk`, `--kmer`) are listed in [docs/refmap.md](docs/refmap.md#deprecated) only so
@@ -137,11 +144,14 @@ that old scripts can be migrated.
 
 ## <a name="original-ropebwt3-commands"></a>4. The original ropebwt3 commands
 
-This fork keeps every command of the original ropebwt3 (`build`, `merge`, `ssa`, `plain2fmd`, `mem`, `sw`,
+PHG-Ropewalk keeps every command of the original ropebwt3 (`build`, `merge`, `ssa`, `plain2fmd`, `mem`, `sw`,
 `hapdiv`, `suffix`, `kount`, `get`, `stat`, `fa2line`, `fa2kmer`, `version`). The text below is Heng Li's original
-README (upstream commit `5afa1e5`), reproduced unchanged except for headings and three notes marked **Fork note**.
+README (upstream commit `5afa1e5`), reproduced unchanged except for headings and four notes marked **Fork note**.
 Every option of these commands is listed in [docs/original-commands.md](docs/original-commands.md), which also
 describes the fork's paired-end mode for `mem` and `sw` (`--paired`).
+
+> **Fork note.** In PHG-Ropewalk the command is `phg-ropewalk`: read `ropebwt3` and `./ropebwt3` in the text
+> below as `phg-ropewalk` and `./phg-ropewalk`. The subcommands and their options are the same.
 
 ### Getting started (original examples)
 

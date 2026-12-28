@@ -7,7 +7,7 @@ Start with the exact error line (the scripts keep one log per step in `OUT_PREFI
 
 IUPAC codes (`R`, `Y`, `K`, ...), `*`, `-`, digits or Windows line endings (`\r`) in a sequence line. They have
 stopped long index builds in practice, and where they do not, the build silently turns each one into `N`
-(this is what `ropebwt3 build` did with `R`, `*` and `\r` in a test), so the index no longer matches the
+(this is what `phg-ropewalk build` did with `R`, `*` and `\r` in a test), so the index no longer matches the
 FASTA. `build_index.sh` checks every FASTA before building anything and stops with the offending lines.
 
 Check a file yourself (prints the first 5 bad lines with their line numbers; nothing printed = clean):
@@ -28,23 +28,23 @@ assembly has been added yet).
 ## The binary is too old (or not the fork)
 
 Symptoms: `ERROR: unknown option` (an option the build does not have), `ERROR: unknown command 'asmqc-fa'`,
-or the scripts' message "this ropebwt3 has no 'lift' command". `ropebwt3 version` does not help (it is the
-upstream number). Check with the commands in `building.md` ("Confirm the build has what you need"), update the
-checkout (`git pull`, right branch), `make`, and point `ROPEBWT3` at the new binary. Several builds may exist on
-one machine: print `which ropebwt3` / `echo $ROPEBWT3` to see which one runs.
+or the scripts' message "this binary ... has no 'lift' command". `phg-ropewalk version` does not help (it gives the
+project name and upstream number, not the commit). Check with the commands in `building.md` ("Confirm the build has what you need"), update the
+checkout (`git pull`, right branch), `make`, and point `PHG_ROPEWALK` at the new binary. Several builds may exist on
+one machine: print `which phg-ropewalk` / `echo $PHG_ROPEWALK $ROPEBWT3` to see which one runs. A pipeline that still calls `ropebwt3` is running a build from before the rename.
 
 ## Missing `.ssa` or `.len.gz` next to the `.fmd`
 
 Errors: `refmap needs the sampled suffix array (.ssa) and sequence names (.len.gz)`, `lift needs .ssa and
 .len.gz`. The files must be named exactly `X.fmd.ssa` and `X.fmd.len.gz` and sit beside `X.fmd` (copying only
-the `.fmd` is a common cause). Copy them along, or rebuild: `ropebwt3 ssa -t T -s 8 -o X.fmd.ssa X.fmd`; the
+the `.fmd` is a common cause). Copy them along, or rebuild: `phg-ropewalk ssa -t T -s 8 -o X.fmd.ssa X.fmd`; the
 `.len.gz` must list the contigs **in the order the assemblies were added** (see `building.md`). A `.len.gz`
 from a different index or order gives wrong names and positions, or errors such as `the .len.gz does not
 match the .ssa`; `check_index.sh` compares it with the BWT.
 
 ## `refmap needs --lift=FILE`
 
-`refmap` will not run without a lift. Build one (`ropebwt3 lift --ref-prefix=REF -k 50 -s 200 -t T -o
+`refmap` will not run without a lift. Build one (`phg-ropewalk lift --ref-prefix=REF -k 50 -s 200 -t T -o
 X.k50_s200.lift X.fmd REF_renamed.fa`) or ask the user where theirs is. Make sure it was built for **this**
 index (same assemblies and order): rebuild it after adding assemblies.
 

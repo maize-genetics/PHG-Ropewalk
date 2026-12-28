@@ -40,57 +40,57 @@ and its reverse complement is 2*i*+1.
 for a in B73 Oh43 Mo17; do sed "s/^>\([^[:space:]]*\).*/>${a}_\1/" $a.fa > ${a}_renamed.fa; done
 
 # 2. BWT: all at once ...
-ropebwt3 build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa
+phg-ropewalk build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa
 #    ... or one assembly at a time (lets a stopped build resume, and keeps pan.fmr for later additions)
-ropebwt3 build -t 16 -bo pan.fmr B73_renamed.fa
-for a in Oh43 Mo17; do ropebwt3 build -t 16 -i pan.fmr -bo tmp.fmr ${a}_renamed.fa && mv tmp.fmr pan.fmr; done
-ropebwt3 build -i pan.fmr -do pan.fmd
+phg-ropewalk build -t 16 -bo pan.fmr B73_renamed.fa
+for a in Oh43 Mo17; do phg-ropewalk build -t 16 -i pan.fmr -bo tmp.fmr ${a}_renamed.fa && mv tmp.fmr pan.fmr; done
+phg-ropewalk build -i pan.fmr -do pan.fmd
 
 # 3. names + lengths, in the same order as the build
 cat B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
 #    (no seqtk: awk '/^>/{if(n!="")print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)}END{print n"\t"l}')
 
 # 4. sampled suffix array (one position per 2^8 = 256 bases)
-ropebwt3 ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
+phg-ropewalk ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
 
 # 5. lift (see lift.md) and, optionally, extraction entry points (see extract.md)
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
-ropebwt3 isa pan.fmd
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+phg-ropewalk isa pan.fmd
 ```
 
 One `build` over all FASTAs and one-at-a-time additions give the same index (checked on test data by the
 skill's scripts, which are byte-identical to these commands).
 
 **Scripted, resumable version.** The Claude Code skill in this repository has scripts that do all of the above
-with input checks and resume after a crash: `.claude/skills/ropebwt3-phg/scripts/build_index.sh KEYFILE REF_NAME
+with input checks and resume after a crash: `.claude/skills/phg-ropewalk/scripts/build_index.sh KEYFILE REF_NAME
 OUT_PREFIX THREADS` (keyfile = one `fasta<TAB>name` line per assembly, reference first). They are plain bash
-and can be run without Claude; see [the skill's building notes](../.claude/skills/ropebwt3-phg/references/building.md).
+and can be run without Claude; see [the skill's building notes](../.claude/skills/phg-ropewalk/references/building.md).
 
 ## Adding assemblies to an existing index
 
 ```sh
-ropebwt3 build -t 16 -i pan.fmr -bo pan2.fmr New1_renamed.fa New2_renamed.fa   # or -i pan.fmd
-ropebwt3 build -i pan2.fmr -do pan2.fmd
+phg-ropewalk build -t 16 -i pan.fmr -bo pan2.fmr New1_renamed.fa New2_renamed.fa   # or -i pan.fmd
+phg-ropewalk build -i pan2.fmr -do pan2.fmd
 ( gzip -cd pan.fmd.len.gz; cat New1_renamed.fa New2_renamed.fa | seqtk comp | cut -f1,2 ) | gzip > pan2.fmd.len.gz
-ropebwt3 ssa -t 16 -s 8 -o pan2.fmd.ssa pan2.fmd
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan2.k50_s200.lift pan2.fmd B73_renamed.fa
+phg-ropewalk ssa -t 16 -s 8 -o pan2.fmd.ssa pan2.fmd
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan2.k50_s200.lift pan2.fmd B73_renamed.fa
 ```
 
 New assemblies go after the existing ones. The suffix array and the lift must be rebuilt for the whole index,
 so adding is not much faster than the last steps of a full build. Keep the old index until the new one checks
 out. Anything tied to the set or order of assemblies (for example a GRITS model trained on a fixed founder
-panel) will not work with the new index. Scripted: `.claude/skills/ropebwt3-phg/scripts/add_assembly.sh`.
+panel) will not work with the new index. Scripted: `.claude/skills/phg-ropewalk/scripts/add_assembly.sh`.
 
-`ropebwt3 merge` joins whole FMR files instead (`merge -t 8 -o out.fmr base.fmr other1.fmr ...`).
+`phg-ropewalk merge` joins whole FMR files instead (`merge -t 8 -o out.fmr base.fmr other1.fmr ...`).
 
 ## Checking an index: `check_index.sh`
 
 ```sh
-.claude/skills/ropebwt3-phg/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
+.claude/skills/phg-ropewalk/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
 ```
 
 It prints PASS / WARN / FAIL lines for: the files exist and the `.ssa`, `.len.gz` and lift are not older than
-the `.fmd`; `ropebwt3 stat` agrees with `.len.gz` (two sequences per contig, same total length); every contig is
+the `.fmd`; `phg-ropewalk stat` agrees with `.len.gz` (two sequences per contig, same total length); every contig is
 `<Assembly>_<contig>`, names are unique, the reference is present and first, and no other assembly name starts
 with it; a table of assemblies with contig counts and Mb. With a lift it also reads a 150 bp piece of the
 reference and of the last assembly back out with `extract` and places them with `refmap`: the reference piece
@@ -99,12 +99,12 @@ must come back `EXACT` at its own position (`SMOKE=0` skips this; it loads the i
 > On develop the script can stop with exit status 141 on an index with a large `.len.gz` (a `head -1` under
 > `set -o pipefail`; seen on a 112-assembly index whose files were fine). A fix is open in PR #14.
 
-By hand: `ropebwt3 stat -M pan.fmd` (sequences, symbols, base counts) and
+By hand: `phg-ropewalk stat -M pan.fmd` (sequences, symbols, base counts) and
 `gzip -cd pan.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in index order).
 
 ## Options
 
-From `ropebwt3 <command>` with no arguments.
+From `phg-ropewalk <command>` with no arguments.
 
 ### `build`
 

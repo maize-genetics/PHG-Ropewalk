@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check `ropebwt3 extract` against the simulated-pangenome fixture (simulate_pangenome.py).
+"""Check `phg-ropewalk extract` against the simulated-pangenome fixture (simulate_pangenome.py).
 
   check_extract_fixture.py FIXTURE_DIR DIRECT_FA PROJ_TSV PROJ_FA [--min-proj-exact F] [--min-proj-within F N]
 

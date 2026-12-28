@@ -19,7 +19,7 @@ Contents: [Quick start](#quick-start) · [Walk-through](#walk-through-a-toy-pang
 
 ```sh
 # the index needs pan.fmd.ssa and pan.fmd.len.gz beside pan.fmd (build.md), and a lift (lift.md)
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 \
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 \
   --ps4g=sample.ps4g --npy=sample.npy pan.fmd reads.fq.gz > sample.tsv 2> sample.log
 ```
 
@@ -65,14 +65,14 @@ The truth: the insertion sits at the `A`|`B` junction, reference coordinate 300,
 **What the script runs** for `refmap` (it also runs `isa`, `extract`, `asmqc-idx`, `chain` and `hapdiv`; see [tour.md](tour.md)):
 
 ```sh
-ropebwt3 build -d -o docs/examples/pangenome.fmd docs/examples/pangenome.fa         # 1. BWT
-ropebwt3 ssa -s8 -o docs/examples/pangenome.fmd.ssa docs/examples/pangenome.fmd      # 2. suffix array
+phg-ropewalk build -d -o docs/examples/pangenome.fmd docs/examples/pangenome.fa         # 1. BWT
+phg-ropewalk ssa -s8 -o docs/examples/pangenome.fmd.ssa docs/examples/pangenome.fmd      # 2. suffix array
 seqtk comp docs/examples/pangenome.fa | cut -f1,2 | gzip > docs/examples/pangenome.fmd.len.gz   # 3. names (the script uses awk)
 # 4. the lift; the toy needs a small k and stride (real genomes: -k 50 -s 200, see lift.md)
-ropebwt3 lift --ref-prefix=B73 -k 31 -s 10 -o docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/pangenome.fa
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/queries.fa
+phg-ropewalk lift --ref-prefix=B73 -k 31 -s 10 -o docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/pangenome.fa
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/queries.fa
 # 5. DEPRECATED, for comparison only: the old flank walk
-ropebwt3 refmap --ref-prefix=B73 --walk docs/examples/pangenome.fmd docs/examples/queries.fa
+phg-ropewalk refmap --ref-prefix=B73 --walk docs/examples/pangenome.fmd docs/examples/queries.fa
 ```
 
 **Output of the `--lift` run**, carrier lists shortened:
@@ -182,7 +182,7 @@ palindromic repeat reports more, which is real signal. For `MULTI` rows it is th
 in `--kmer` mode it is always 0.
 
 ```
-$ ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.lift --report-occ pan.fmd reads.fq
+$ phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.lift --report-occ pan.fmd reads.fq
 read_a  151  PLACED  11   Oh43_chr2:+,CML52_chr2:+,...  B73_chr2  +  207852601  207852601  0    0  11
 read_b  151  EXACT   0    .                             B73_chr7  +  143503881  143504032  151  0  6
 read_c  151  MULTI   0    .                             .         .  .          .          .    .  91
@@ -289,7 +289,7 @@ appended to both mates' rows:
   of assemblies. refmap warns when `--max-locate` has no effect.
 
 ```sh
-ropebwt3 refmap --ref-prefix=B73 --lift=pan.k50_s200.lift --max-occ=-1 --paired --ps4g=pe.ps4g --npy=pe.npy \
+phg-ropewalk refmap --ref-prefix=B73 --lift=pan.k50_s200.lift --max-occ=-1 --paired --ps4g=pe.ps4g --npy=pe.npy \
   pan.fmd R1.fq.gz R2.fq.gz > pe.tsv
 ```
 
@@ -303,7 +303,7 @@ The alignment step of GRITS is one `refmap` run over an index of the founder ass
 run guide; the set it uses is:
 
 ```sh
-ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=pan.k50_s200.lift -t 16 \
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=pan.k50_s200.lift -t 16 \
   --ps4g=raw.ps4g --npy=raw.npy --anchor-dist-npy --anchor-dist-thresh=2000 \
   --lift-local-win=20000 --lift-chain-nb=3 --lift-chain-interp \
   --placed-min-chr-agree=1 --exact-min-asm-agree=1 --exact-max-ref-hits=1 \
@@ -365,7 +365,7 @@ jobs, so wall times ±10%), index in page cache, plain FASTQ/FASTA input. From [
   time per stage on stderr.
 - Scaling is close to linear to 16 threads; for many samples run several processes at `-t 16` rather than one at
   `-t 64`. `-M` memory-maps the BWT so processes on one machine share it (the `.ssa` is still loaded per process).
-- **Denser suffix array** (`ropebwt3 ssa -s 6` instead of `-s 8`): on the grape index with 1 M skim reads, memory
+- **Denser suffix array** (`phg-ropewalk ssa -s 6` instead of `-s 8`): on the grape index with 1 M skim reads, memory
   10.8 -> 16.4 GB and CPU time 312 -> 144 s; output byte-identical. Building the `-s 6`
   file took 62 min at 8 threads. For the 88-assembly maize index this would mean about 49 GB more file (inferred).
 - Identical reads are placed once per batch (amplicon panels: most reads are copies).
@@ -388,14 +388,14 @@ Not yet measured: `refmap` accuracy on real (not simulated) reads against an ind
 
 ## All options
 
-From `ropebwt3 refmap` with no arguments. `Usage: ropebwt3 refmap [options] <idx.fmd> <seq.fa> [...]`.
+From `phg-ropewalk refmap` with no arguments. `Usage: phg-ropewalk refmap [options] <idx.fmd> <seq.fa> [...]`.
 
 ### Required and basic
 
 | Option | Meaning [default] |
 |---|---|
 | `--ref-prefix=STR` | reference = sequences whose name starts with STR [required] |
-| `--lift=FILE` | project assembly hits via a `ropebwt3 lift` map [required unless `--walk`] |
+| `--lift=FILE` | project assembly hits via a `phg-ropewalk lift` map [required unless `--walk`] |
 | `--max-occ=INT` | drop reads/anchors occurring more than INT times; <0 = auto (number of assemblies); 0 = off [0] |
 | `--max-locate=INT` | locate at most INT copies of each read (refmap's analogue of `mem -p`) [256] |
 | `-l INT` | minimum exact-match length: a read with no whole-read match is placed by its longest exact match of at least INT bp [31] |

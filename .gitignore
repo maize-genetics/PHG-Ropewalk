@@ -7,7 +7,8 @@ Makefile.bak
 __pycache__/
 *.pyc
 
-# compiled binary
+# compiled binary (and the pre-rename name, so old builds left in a checkout stay ignored)
+/phg-ropewalk
 /ropebwt3
 
 # generated example index artifacts
@@ -18,6 +19,7 @@ docs/examples/*.fmd.len.gz
 
 # ref-sensitivity experiment data (genomes, index, queries) — too large to commit
 experiments/ref-sensitivity/data/
+/phg-ropewalk-omp
 /ropebwt3-omp
 
 # ref-sensitivity E4 prototype data (anchors, mem outputs) — keep only .py/.md

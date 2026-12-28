@@ -14,7 +14,7 @@ The calls have been compared with AnchorWave (below) but are not a validated rep
 
 ```sh
 mkdir -p gvcf   # the --gvcf directory must exist
-ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
+phg-ropewalk asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
 for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done   # htslib is not linked in
 ```
 
@@ -25,12 +25,12 @@ The reference is read once per run; assemblies are processed one after another. 
 
 ```sh
 mkdir -p gvcf
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd > qc.tsv                    # every assembly
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt pan.fmd > qc.tsv   # a list
-ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv           # named ones
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd > qc.tsv                    # every assembly
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt pan.fmd > qc.tsv   # a list
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv           # named ones
 ```
 
-- **Needs** `pan.fmd`, `pan.fmd.len.gz` and extraction entry points: `pan.fmd.isa` (`ropebwt3 isa`), `--isa FILE`,
+- **Needs** `pan.fmd`, `pan.fmd.len.gz` and extraction entry points: `pan.fmd.isa` (`phg-ropewalk isa`), `--isa FILE`,
   or else they are derived from `pan.fmd.ssa` at start-up. It does **not** use the lift.
 - Each selected assembly and the reference are read out of the index into memory and passed to exactly the
   `asmqc-fa` code, so the QC table, chains, variants and gVCFs are the same as `asmqc-fa` on the FASTAs the index
@@ -65,7 +65,7 @@ chromosome are called and flagged `INV`.
 ## Options
 
 `asmqc-fa`, `asmqc-idx` and `asmqc` share the QC options; the table lists them with the `asmqc-fa` / `asmqc-idx`
-defaults (from `ropebwt3 asmqc-fa` and `ropebwt3 asmqc-idx` with no arguments).
+defaults (from `phg-ropewalk asmqc-fa` and `phg-ropewalk asmqc-idx` with no arguments).
 
 | Option | Meaning [default] |
 |---|---|

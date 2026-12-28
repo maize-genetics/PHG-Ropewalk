@@ -1,6 +1,6 @@
 # Reading sequence out of an index: `isa` and `extract`
 
-`ropebwt3 extract` returns the sequence of any stretch of any genome in the index, read straight from the index,
+`phg-ropewalk extract` returns the sequence of any stretch of any genome in the index, read straight from the index,
 so the FASTA files are not needed. You can ask in two ways:
 
 1. **In the genome's own coordinates**: "give me `Oh43_chr1` from 1,000,000 to 1,008,000".
@@ -15,22 +15,22 @@ full measurements are in [extract/DETAILS.md](extract/DETAILS.md).
 
 ```sh
 # once per index: needs pan.fmd.ssa and pan.fmd.len.gz; writes pan.fmd.isa
-ropebwt3 isa pan.fmd
+phg-ropewalk isa pan.fmd
 
 # 1. by the genome's own coordinates (':-' = reverse complement)
-ropebwt3 extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
-ropebwt3 extract -t 4 -f queries.tsv pan.fmd > out.fa      # TSV: qid contig start end [strand]
+phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
+phg-ropewalk extract -t 4 -f queries.tsv pan.fmd > out.fa      # TSV: qid contig start end [strand]
 
 # 2. a reference interval, taken from founder Oh43 (pass the -k the lift was built with)
-ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
 # only report where the reference intervals land in each founder, without the sequence
-ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project-only -f ref.tsv pan.fmd > proj.tsv
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project-only -f ref.tsv pan.fmd > proj.tsv
 ```
 
 ## Why `isa`
 
 The index can only be read backwards from fixed starting points. Without them, getting a piece from the middle of
-a chromosome means walking from the chromosome's end (about a minute for maize). `ropebwt3 isa` records a starting
+a chromosome means walking from the chromosome's end (about a minute for maize). `phg-ropewalk isa` records a starting
 point about every 4 kb, so `extract` only walks a few kb. Without the `.isa` file, `extract` (and `asmqc-idx`)
 rebuild the same table in memory each run, from the `.ssa`.
 
@@ -82,7 +82,7 @@ contig end instead of rejecting it. Failed translations (below) are reported but
 
 ## Options
 
-From `ropebwt3 isa` and `ropebwt3 extract` with no arguments.
+From `phg-ropewalk isa` and `phg-ropewalk extract` with no arguments.
 
 ### `isa`
 
@@ -98,10 +98,10 @@ From `ropebwt3 isa` and `ropebwt3 extract` with no arguments.
 |---|---|
 | `-f FILE` | queries from a TSV (`-` = stdin), see above |
 | `--clamp` | clip intervals to the contig instead of rejecting them |
-| `-I FILE` | entry points from `ropebwt3 isa` [`<idx.fmd>.isa`; if absent, derived in memory from `<idx.fmd>.ssa`] |
+| `-I FILE` | entry points from `phg-ropewalk isa` [`<idx.fmd>.isa`; if absent, derived in memory from `<idx.fmd>.ssa`] |
 | `-M` | load the FMD via mmap |
 | `-t INT` | threads [1] |
-| `--lift=FILE` | `ropebwt3 lift` map; queries are then reference intervals |
+| `--lift=FILE` | `phg-ropewalk lift` map; queries are then reference intervals |
 | `--ref-prefix=STR` | reference contig name prefix, e.g. B73 (validates reference contigs) |
 | `--to=ASM` | target assembly (name prefix before `_`) for region queries and TSV rows without an assembly column |
 | `--project-only` | print the projected interval as TSV, do not extract |
@@ -134,5 +134,5 @@ From [extract/DETAILS.md](extract/DETAILS.md):
 
 ## Upstream `get`
 
-`ropebwt3 get pan.fmd N` prints the N-th sequence of the BWT, counting both strands (contig *i* in `.len.gz` order
+`phg-ropewalk get pan.fmd N` prints the N-th sequence of the BWT, counting both strands (contig *i* in `.len.gz` order
 is sequence 2*i*). `extract` by name is usually easier.
