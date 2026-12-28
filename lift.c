@@ -29,6 +29,7 @@
 #include "kalloc.h"
 #include "kthread.h"
 #include "lift.h"
+#include "ps4g.h"
 
 struct rb3_lift_s {
 	int64_t n_seq;        // number of sequences (assembly keys)
@@ -73,6 +74,10 @@ static int lift_cmp(const void *a, const void *b)
 	const rb3_liftpt_t *x = (const rb3_liftpt_t*)a, *y = (const rb3_liftpt_t*)b;
 	if (x->csid != y->csid) return x->csid < y->csid? -1 : 1;
 	if (x->cpos != y->cpos) return x->cpos < y->cpos? -1 : 1;
+	// total order: the per-thread buffers are merged in scheduling order and qsort is not stable, so
+	// points tied on (csid, cpos) would otherwise be written in an order that depends on the threads
+	if (x->rsid != y->rsid) return x->rsid < y->rsid? -1 : 1;
+	if (x->rpos != y->rpos) return x->rpos < y->rpos? -1 : 1;
 	return 0;
 }
 
@@ -123,8 +128,8 @@ static void lift_worker(void *data, long i, int tid)
 	int32_t k = b->k, j, bad = 0;
 	const uint8_t *q = b->seq + (int64_t)i * b->stride;
 	rb3_sai_t ik, ok[RB3_ASIZE];
-	rb3_pos_t pos[64];
-	int64_t np, r, nref = 0, ref_sid = -1, ref_pos = -1, cap = b->max_occ < 64? b->max_occ : 64;
+	rb3_pos_t pos_s[64], *pos;
+	int64_t np, r, nref = 0, ref_sid = -1, ref_pos = -1;
 	if (q[k-1] < 1 || q[k-1] > 4) return;
 	rb3_fmd_set_intv(f, q[k-1], &ik);
 	if (ik.size == 0) return;
@@ -135,12 +140,17 @@ static void lift_worker(void *data, long i, int tid)
 		ik = ok[q[j]];
 	}
 	if (bad || ik.size < 1 || ik.size > b->max_occ) return;
-	np = rb3_ssa_multi(km, f, f->ssa, ik.x[0], ik.x[0] + ik.size, cap, pos);
+	// Locate EVERY occurrence (ik.size <= max_occ). This used to be capped at 64: with more than 64
+	// assemblies, an anchor present in more of them was located in only 64 copies, so the other
+	// assemblies lost the anchor, and the whole anchor was dropped whenever the reference copy was not
+	// among the 64 (the "exactly one reference occurrence" test below then saw none).
+	pos = ik.size <= 64? pos_s : Kmalloc(km, rb3_pos_t, ik.size);
+	np = rb3_ssa_multi(km, f, f->ssa, ik.x[0], ik.x[0] + ik.size, ik.size, pos);
 	for (r = 0; r < np; ++r) {           // require exactly one reference occurrence
 		int64_t sid = pos[r].sid, sx = sid >> 1;
 		if (b->is_ref[sx]) ref_sid = sx, ref_pos = lift_fwd(f->sid, sid, pos[r].pos, k), ++nref;
 	}
-	if (nref != 1) return;
+	if (nref != 1) { if (pos != pos_s) kfree(km, pos); return; }
 	for (r = 0; r < np; ++r) {           // pair each assembly hit with the reference hit
 		int64_t sid = pos[r].sid, sx = sid >> 1;
 		if (b->is_ref[sx]) continue;
@@ -151,6 +161,7 @@ static void lift_worker(void *data, long i, int tid)
 		b->buf[tid][b->bn[tid]].rpos = ref_pos;
 		b->bn[tid]++;
 	}
+	if (pos != pos_s) kfree(km, pos);
 }
 
 // Add one sequence (already nt6-encoded): fan its anchors across the threads.
@@ -820,17 +831,10 @@ int main_lift(int argc, char *argv[])
 	for (j = 0; j < f.sid->n_seq; ++j)
 		if (strncmp(f.sid->name[j], ref_prefix, plen) == 0) is_ref[j] = 1, ++n_ref;
 	if (n_ref == 0) { fprintf(stderr, "ERROR: no sequence starts with '%s'\n", ref_prefix); return 1; }
-	if (max_occ < 0) { // auto = number of distinct taxa (name prefixes before '_')
-		for (j = 0; j < f.sid->n_seq; ++j) {
-			const char *nm = f.sid->name[j], *us = strchr(nm, '_');
-			int32_t pl = us? (int32_t)(us - nm) : (int32_t)strlen(nm), dup = 0, t;
-			for (t = 0; t < j; ++t) {
-				const char *n2 = f.sid->name[t], *u2 = strchr(n2, '_');
-				int32_t l2 = u2? (int32_t)(u2 - n2) : (int32_t)strlen(n2);
-				if (l2 == pl && strncmp(n2, nm, pl) == 0) { dup = 1; break; }
-			}
-			if (!dup) ++n_taxa;
-		}
+	if (max_occ < 0) { // auto = number of distinct taxa (name prefixes before '_'), as in the PS4G gamete table
+		rb3_gtab_t *g = rb3_gtab_build(f.sid); // sort-based: the pairwise scan was O(#sequences^2)
+		n_taxa = g? g->n_gamete : 0;
+		rb3_gtab_destroy(g);
 		max_occ = n_taxa;
 	}
 	if (rb3_verbose >= 3)

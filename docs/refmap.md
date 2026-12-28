@@ -33,6 +33,11 @@ ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 \
   N ONE_SIDE` (also with `--no-tsv`).
 - Only need the matrices? Add `--no-tsv` and drop `> sample.tsv` (see [Speed](#speed-and-memory)).
 
+> **The defaults are not the GRITS settings.** Every option added for GRITS is off by default, so that older
+> outputs can be reproduced. A GRITS run needs the full option set in [GRITS](#grits) (taken from the GRITS run
+> guide) and a `-k 50 -s 200` lift, not the `lift` defaults. With refmap's defaults, GRITS called 46.5% of
+> haplotypes correctly on simulated grape amplicon samples, against 97.0% with the set.
+
 ## Walk-through: a toy pangenome
 
 [`docs/examples/`](examples/) holds a tiny pangenome where the truth is known. From the repository root, after
@@ -57,20 +62,20 @@ flank `B`, 600 bp) and six carriers (`Mo17_chr1`, `CML247_chr1`, `Ki3_chr1`, `Oh
 
 The truth: the insertion sits at the `A`|`B` junction, reference coordinate 300, and is 500 bp long.
 
-**What the script runs:**
+**What the script runs** for `refmap` (it also runs `isa`, `extract`, `asmqc-idx`, `chain` and `hapdiv`; see [tour.md](tour.md)):
 
 ```sh
 ropebwt3 build -d -o docs/examples/pangenome.fmd docs/examples/pangenome.fa         # 1. BWT
 ropebwt3 ssa -s8 -o docs/examples/pangenome.fmd.ssa docs/examples/pangenome.fmd      # 2. suffix array
 seqtk comp docs/examples/pangenome.fa | cut -f1,2 | gzip > docs/examples/pangenome.fmd.len.gz   # 3. names (the script uses awk)
-# 4. the lift; the toy needs a small k and stride (real genomes: see lift.md)
+# 4. the lift; the toy needs a small k and stride (real genomes: -k 50 -s 200, see lift.md)
 ropebwt3 lift --ref-prefix=B73 -k 31 -s 10 -o docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/pangenome.fa
 ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift docs/examples/pangenome.lift docs/examples/pangenome.fmd docs/examples/queries.fa
 # 5. DEPRECATED, for comparison only: the old flank walk
 ropebwt3 refmap --ref-prefix=B73 --walk docs/examples/pangenome.fmd docs/examples/queries.fa
 ```
 
-**Output of step 4 (`--lift`)**, carrier lists shortened:
+**Output of the `--lift` run**, carrier lists shortened:
 
 ```
 ins_query       150  PLACED    6  Mo17_chr1:+,CML247_chr1:+,...  B73_chr1  +  500  500  0    0
@@ -80,7 +85,7 @@ ins_query_1snp  150  PLACED    6  Mo17_chr1:+,CML247_chr1:+,...  B73_chr1  +  50
 unrelated       120  UNPLACED  0  .                              .         .  .    .    .    .
 ```
 
-**Output of step 5 (`--walk`)**, which on a toy this small shows the breakpoint exactly:
+**Output of the `--walk` run**, which on a toy this small shows the breakpoint exactly:
 
 ```
 ins_query       150  PLACED    6  Mo17_chr1:+,CML247_chr1:+,...  B73_chr1  +  300  300  0    500
@@ -94,16 +99,22 @@ How to read it:
 
 - **`ins_query`** is absent from B73 but found in all six carriers, so it is `PLACED`. The walk puts it at the
   junction (300) with `span` 0 (a clean insertion point) and `insSize` 500 (the true insertion length). The lift
-  gives one approximate coordinate (`cL = cR`, `insSize` 0): it is built for whole genomes, and on 1,100 bp its
-  window is far larger than the sequences, so treat the toy's lift result as illustrative only.
-- **`ins_query_rc`** gives the same locus; coordinates are strand-aware.
+  gives one approximate coordinate (`cL = cR`, `insSize` 0). The read lies inside the insertion, where there are
+  no anchors; by default its carrier position (500) is shifted by the median offset of the anchors within
+  `--lift-win`, which on this toy is 0, so it lands at 500. The projection options of the GRITS set use the nearest
+  collinear anchors instead and give 278 (in [`examples/refmap.out`](examples/refmap.out)).
+- **`ins_query_rc`** gives the same locus. With `--lift`, a PLACED row's strand column is always `+` (the projection
+  gives a position, not a strand); the carriers column has the strand of each copy (`-` here). The walk reports
+  `-`.
 - **`ref_query`** is in the reference: `EXACT`, with its own coordinates 250-400.
 - **`ins_query_1snp`** matches no carrier end to end, yet is placed through its longest exact core. Its
   `insSize` (575 in the walk) is then approximate; the location is right.
 - **`unrelated`** is in no genome: `UNPLACED`.
 
-The full captured output, with a column legend and the walk's other modes, is in
-[`examples/refmap.out`](examples/refmap.out).
+The full captured refmap output, with a column legend, the GRITS projection options and the walk's other modes,
+is in [`examples/refmap.out`](examples/refmap.out). `run.sh` goes on to `extract`, `asmqc-idx --gvcf`, the PS4G/npy
+files, `chain` and `hapdiv` on the same index; all of its output is in [`examples/run.out`](examples/run.out), and a
+guided version is [tour.md](tour.md).
 
 ## How a read is placed
 
@@ -476,7 +487,7 @@ A rejected read (or both mates of a rejected pair) is FILTERED and adds nothing 
 | `--ed-tiles=INT` | disjoint exact seeds per read; exact up to INT-1 edits [4] |
 | `--ed-max-occ=NUM` | skip a tile occurring more than NUM times [1000] |
 | `--ed-budget=NUM` | expanded search states per tile [2000] |
-| `--ed-max-loc=INT` | copies located per aligned interval [64] |
+| `--ed-max-loc=INT` | copies located per aligned interval [auto: max(64, 2 x number of assemblies); -1 = auto] |
 | `--ed-frac=FLOAT` | compute for a fixed hash subsample of this fraction of reads [1] |
 
 ## Deprecated

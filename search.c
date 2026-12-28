@@ -149,7 +149,7 @@ typedef struct {
 	char *ed_hist_fn;      // --ed-hist: summary histograms + sequencing-error fit (NULL = off)
 	int32_t ed_cap;        // --ed-max: edit cap; larger = NA [8]
 	int32_t ed_tiles;      // --ed-tiles: disjoint exact seeds per read; exact up to ed_tiles-1 edits [4]
-	int32_t ed_max_loc;    // --ed-max-loc: rows located per aligned interval [64]
+	int32_t ed_max_loc;    // --ed-max-loc: rows located per aligned interval [-1 = auto: max(64, 2 x #assemblies)]
 	int64_t ed_max_occ;    // --ed-max-occ: skip a tile with more exact occurrences (repeats) [1000]
 	int64_t ed_budget;     // --ed-budget: expanded search states per tile [2000]
 	double ed_frac;        // --ed-frac: compute for this fraction of reads (pairs), a fixed hash subsample [1]
@@ -199,7 +199,7 @@ void rb3_mopt_init(rb3_mopt_t *opt)
 	opt->err_max_ev = -1, opt->err_calib = 1000000, opt->err_alpha = 1e-3; // error-profile filter off by default
 	opt->exact_min_asm_proj = 1, opt->exact_agree_dist = 100000; // only used when --exact-min-asm-agree > 0
 	opt->ed_stats_fn = 0, opt->ed_hist_fn = 0; // edit-distance statistics off by default
-	opt->ed_cap = 8, opt->ed_tiles = 4, opt->ed_max_loc = 64, opt->ed_max_occ = 1000, opt->ed_budget = 2000, opt->ed_frac = 1.0;
+	opt->ed_cap = 8, opt->ed_tiles = 4, opt->ed_max_loc = -1, opt->ed_max_occ = 1000, opt->ed_budget = 2000, opt->ed_frac = 1.0;
 	rb3_swopt_init(&opt->swo);
 }
 
@@ -3979,7 +3979,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 			fprintf(stderr, "  --ed-tiles=INT    disjoint exact seeds per read; exact up to INT-1 edits [%d]\n", opt.ed_tiles);
 			fprintf(stderr, "  --ed-max-occ=NUM  skip a tile occurring more than NUM times (repeats) [%ld]\n", (long)opt.ed_max_occ);
 			fprintf(stderr, "  --ed-budget=NUM   expanded search states per tile [%ld]\n", (long)opt.ed_budget);
-			fprintf(stderr, "  --ed-max-loc=INT  occurrences located per aligned interval [%d]\n", opt.ed_max_loc);
+			fprintf(stderr, "  --ed-max-loc=INT  occurrences located per aligned interval [auto: max(64, 2 x #assemblies)]\n");
 			fprintf(stderr, "  --ed-frac=FLOAT   compute for a fixed hash subsample of this fraction of reads (pairs) [%g]\n", opt.ed_frac);
 		}
 		if (strcmp(argv[0], "chain") == 0) {
@@ -4133,8 +4133,8 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		const char *err = 0;
 		if (opt.algo != RB3_SA_REFMAP) err = "--ed-stats/--ed-hist apply to refmap only";
 		else if (opt.ed_cap < 0 || opt.ed_cap > RB3_ED_MAX_CAP) err = "--ed-max must be in [0, 60]";
-		else if (opt.ed_tiles < 1 || opt.ed_max_loc < 1 || opt.ed_max_occ < 1 || opt.ed_budget < 1)
-			err = "--ed-tiles, --ed-max-occ, --ed-budget and --ed-max-loc must be >= 1";
+		else if (opt.ed_tiles < 1 || opt.ed_max_loc == 0 || opt.ed_max_loc < -1 || opt.ed_max_occ < 1 || opt.ed_budget < 1)
+			err = "--ed-tiles, --ed-max-occ, --ed-budget and --ed-max-loc must be >= 1 (--ed-max-loc=-1: auto)";
 		else if (!(opt.ed_frac > 0.0 && opt.ed_frac <= 1.0)) err = "--ed-frac must be in (0, 1]";
 		else if (opt.walk_mode == RB3_WALK_PERASSEMBLY) err = "--ed-stats/--ed-hist do not support --walk-mode=per-assembly";
 		if (err) {
@@ -4330,6 +4330,12 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 	if (opt.algo == RB3_SA_REFMAP && (opt.ed_stats_fn || opt.ed_hist_fn)) { // --ed-stats/--ed-hist
 		size_t l = opt.ed_stats_fn? strlen(opt.ed_stats_fn) : 0;
 		p.ed_gtab = rb3_gtab_build(p.fmi.sid); // a separate table: p.gtab stays as the placement flags left it
+		if (opt.ed_max_loc < 0) { // auto: every copy of a sequence present up to twice in each assembly. A fixed 64
+			// (the old default) left copies unlocated (flag L, assemblies NA) on panels of more than 64 assemblies.
+			int64_t c = 2 * (int64_t)p.ed_gtab->n_gamete;
+			opt.ed_max_loc = c > 64? (int32_t)c : 64;
+			if (rb3_verbose >= 3) fprintf(stderr, "[M::%s] auto --ed-max-loc = %d\n", __func__, opt.ed_max_loc);
+		}
 		ed_prof = getenv("RB3_ED_PROF") != 0;
 		if (opt.ed_stats_fn) {
 			p.ed_npy = (l >= 4 && strcmp(opt.ed_stats_fn + l - 4, ".npy") == 0);

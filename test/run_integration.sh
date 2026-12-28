@@ -207,26 +207,27 @@ else
 fi
 
 # --- 4. --target-hits: stop once N PLACED/EXACT records are written ---
-# NOTE on exact counts below: the outer read/process/write pipeline
-# (kt_pipeline) always runs with 2 scheduling workers regardless of -t (-t only
-# controls the per-batch compute parallelism inside each step), and its
-# worker-ordering rule guarantees round N+1's read can start as soon as round
-# N leaves its read step -- i.e. before round N's write has updated the hit
-# counter. With -K set small enough to force ~1 record per round, this makes
-# the overshoot an exact, deterministic "+1 record" every time (verified by
-# running the same case 5x and getting an identical count each time), not a
-# vague "a few more". `-t1` doesn't remove this overshoot (it's not about
-# compute threading) but is used below anyway for a clean, singlethreaded run.
+# The outer read/process/write pipeline (kt_pipeline) has 2 scheduling workers whatever -t is, so the
+# next batch can be read before the previous one's write updates the hit counter: refmap stops a
+# little after the target, by a number of records that depends on scheduling. The checks below
+# therefore ask for what is guaranteed: at least the target is written, the rows are a prefix of the
+# input in input order, and the run stops well before the end of the input. (They used to pin an
+# exact "+1 record" overshoot, which holds on an idle machine but is not guaranteed.)
+prefix_of() { # prefix_of <names written, comma-terminated> <all names, comma-terminated>: "yes" if a prefix
+	case "$2" in "$1"*) echo yes;; *) echo "no ($1)";; esac
+}
 
 # 4a. PLACED counts toward the target too, not just EXACT (existing fixture:
-# ins_query=PLACED, ins_query_rc=PLACED, ref_query=EXACT, in that file order).
+# ins_query=PLACED, ins_query_rc=PLACED, ref_query=EXACT, ins_query_1snp, unrelated, in that file order).
 "$RB" refmap --ref-prefix=B73 --walk --target-hits=2 -K 1 -t1 "$IDX" "$DIR/queries.fa" \
 	> "$TMP/target2.tsv" 2>"$TMP/target2.log"
 check_eq "refmap exits 0 (--target-hits=2)" "$?" "0"
-check_eq "target-hits=2: exactly 3 rows (2 PLACED to hit the target + 1 deterministic overshoot record)" \
-	"$(wc -l < "$TMP/target2.tsv" | tr -d ' ')" "3"
-check_eq "target-hits=2: stops right after ref_query, never reaches ins_query_1snp/unrelated" \
-	"$(cut -f1 "$TMP/target2.tsv" | tr '\n' ',')" "ins_query,ins_query_rc,ref_query,"
+check_eq "target-hits=2: the two PLACED rows come first (the target is reached)" \
+	"$(head -2 "$TMP/target2.tsv" | cut -f1,3 | tr '\t\n' ':,')" "ins_query:PLACED,ins_query_rc:PLACED,"
+check_eq "target-hits=2: rows are a prefix of the input, in input order" \
+	"$(prefix_of "$(cut -f1 "$TMP/target2.tsv" | tr '\n' ',')" "ins_query,ins_query_rc,ref_query,ins_query_1snp,unrelated,")" "yes"
+check_eq "target-hits=2: stops before the end of the input (at most 2 records past the target)" \
+	"$(awk 'END{print (NR >= 2 && NR <= 4)? "yes" : "no (" NR " rows)"}' "$TMP/target2.tsv")" "yes"
 
 # 4b. Tight, hand-computed fixture: 30 records alternating a known-EXACT 60bp
 # chunk (e1..e15, lifted from pangenome.fa's B73_chr1) and the known-UNPLACED
@@ -234,21 +235,23 @@ check_eq "target-hits=2: stops right after ref_query, never reaches ins_query_1s
 EXACT_SEQ=$(awk 'NR==2' "$DIR/pangenome.fa")
 JUNK_SEQ=$(awk '/^>unrelated/{getline; print}' "$DIR/queries.fa")
 : > "$TMP/target_hits.fa"
+ALL30=
 for i in $(seq 1 15); do
 	printf '>e%d\n%s\n' "$i" "$EXACT_SEQ" >> "$TMP/target_hits.fa"
 	printf '>u%d\n%s\n' "$i" "$JUNK_SEQ" >> "$TMP/target_hits.fa"
+	ALL30="${ALL30}e$i,u$i,"
 done
 
 "$RB" refmap --ref-prefix=B73 --walk --target-hits=5 -K 10 -t1 "$IDX" "$TMP/target_hits.fa" \
 	> "$TMP/target5.tsv" 2>"$TMP/target5.log"
 check_eq "refmap exits 0 (--target-hits=5, new fixture)" "$?" "0"
-check_eq "target-hits=5: exactly 10 rows (5th EXACT is record 9; +1 deterministic overshoot = record 10)" \
-	"$(wc -l < "$TMP/target5.tsv" | tr -d ' ')" "10"
-check_eq "target-hits=5: rows are e1,u1,...,e5,u5 in order, nothing from e6/u6 onward" \
-	"$(cut -f1 "$TMP/target5.tsv" | tr '\n' ',')" "e1,u1,e2,u2,e3,u3,e4,u4,e5,u5,"
-check_eq "target-hits=5: all 5 EXACT rows are actually status EXACT" \
+check_eq "target-hits=5: rows are a prefix of e1,u1,e2,u2,... (input order)" \
+	"$(prefix_of "$(cut -f1 "$TMP/target5.tsv" | tr '\n' ',')" "$ALL30")" "yes"
+check_eq "target-hits=5: at least the first 9 records (5th EXACT = record 9), and stops well before the 30th" \
+	"$(awk 'END{print (NR >= 9 && NR <= 20)? "yes" : "no (" NR " rows)"}' "$TMP/target5.tsv")" "yes"
+check_eq "target-hits=5: all EXACT-chunk rows are actually status EXACT" \
 	"$(awk -F'\t' '$1 ~ /^e/{print $3}' "$TMP/target5.tsv" | sort -u | tr '\n' ',')" "EXACT,"
-check_eq "target-hits=5: all 5 junk rows are actually status UNPLACED (not filtered out)" \
+check_eq "target-hits=5: all junk rows are actually status UNPLACED (not filtered out)" \
 	"$(awk -F'\t' '$1 ~ /^u/{print $3}' "$TMP/target5.tsv" | sort -u | tr '\n' ',')" "UNPLACED,"
 
 # 4c. Shortfall: requesting more PLACED/EXACT than exist must not error, must
@@ -1362,6 +1365,11 @@ head -c 2000 "$IDX" > "$TMP/trunc.fmd" # a truncated BWT: the parallel readers r
 "$RB" mem -t4 "$TMP/trunc.fmd" "$DIR/queries.fa" > /dev/null 2>"$TMP/load_trunc.log"
 check_eq "truncated index with -t4: exit 1 with an error, not a crash" \
 	"$?/$(grep -c 'failed to read the BWT' "$TMP/load_trunc.log")" "1/1"
+mkdir -p "$TMP/trssa" # a truncated .ssa with -t4: the parallel read fails, the loader reports it
+cp "$IDX" "$TMP/trssa/x.fmd"; cp "$IDX.len.gz" "$TMP/trssa/x.fmd.len.gz"; head -c $(( $(wc -c < "$IDX.ssa") / 2 )) "$IDX.ssa" > "$TMP/trssa/x.fmd.ssa"
+"$RB" refmap --ref-prefix=B73 --walk -t4 "$TMP/trssa/x.fmd" "$DIR/queries.fa" > /dev/null 2>"$TMP/load_trssa.log"
+check_eq "truncated .ssa with -t4: exit 1, 'failed to load sampled suffix array'" \
+	"$?/$(grep -c 'failed to load sampled suffix array' "$TMP/load_trssa.log")" "1/1"
 
 # --- 21. more than 256 located hits (--max-locate > 256): one PS4G event keeps every assembly ---
 # 100 assemblies, each with 3 copies of a 150 bp unit, plus one reference copy: 301 hits. Hits are
@@ -1382,6 +1390,82 @@ check_eq "301 hits: the PS4G event carries all 101 gametes (dedup before the 256
 "$RB" refmap --ref-prefix=REF --walk --max-locate=1000 --original-hit-order --ps4g="$TMP/many_orig.ps4g" -t2 "$TMP/many.fmd" "$TMP/many_q.fa" > /dev/null 2>&1
 check_eq "301 hits: the same PS4G with --original-hit-order" \
 	"$(diff <(grep -v '^#Command' "$TMP/many.ps4g") <(grep -v '^#Command' "$TMP/many_orig.ps4g") >/dev/null && echo same)" "same"
+
+# --- 22. many assemblies (100 and 300; tiny contigs): nothing is capped at 64 or 256 ---
+# Every assembly = the 2 kb reference with a 100 bp insertion at 1000. Reads: q_ref (reference
+# sequence, in every assembly) and q_ins (across the insertion: every assembly, not the reference).
+# Before the fixes: lift located at most 64 copies of an anchor (100 assemblies: 1512 of 4000 lift
+# points; 300: 315 of 12000, and q_ins placed 100 bp off); PS4G events were capped at 256 gametes;
+# --ed-stats located 64 copies (assemblies NA, flag L).
+cat > "$TMP/mkmany.awk" <<'AWK'
+function r(n,  s,i){s="";for(i=0;i<n;i++)s=s substr("ACGT",int(rand()*4)+1,1);return s}
+BEGIN{srand(7); g=r(2000); ins=r(100); a=substr(g,1,1000) ins substr(g,1001)
+	print ">REF_chr1" > ref; print g > ref; print ">REF_chr1"; print g
+	for(i=0;i<N;i++){printf(">A%03d_c1\n",i); print a}
+	printf(">q_ref\n%s\n>q_ins\n%s\n", substr(g,501,150), substr(a,951,150)) > reads}
+AWK
+lift_npt() { od -An -t d8 -j 13 -N 8 "$1" | tr -d ' '; } # LIFT\1 header: magic(5) n_seq(8) n_pt(8)
+for N in 100 300; do
+	M="$TMP/many$N"
+	awk -v N=$N -v ref="$M.ref.fa" -v reads="$M.q.fa" -f "$TMP/mkmany.awk" > "$M.fa"
+	"$RB" build -d -o "$M.fmd" "$M.fa" >/dev/null 2>&1
+	"$RB" ssa -s8 -o "$M.fmd.ssa" "$M.fmd" >/dev/null 2>&1
+	awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$M.fa" | gzip > "$M.fmd.len.gz"
+	"$RB" lift --ref-prefix=REF -k 31 -s 50 -t2 -o "$M.lift" "$M.fmd" "$M.ref.fa" 2>/dev/null
+	check_eq "$N assemblies: lift keeps every anchor in every assembly (40 x $N points)" "$(lift_npt "$M.lift")" "$((40 * N))"
+	"$RB" refmap --ref-prefix=REF --lift="$M.lift" --max-locate=1000 --ps4g="$M.ps4g" --ed-stats="$M.ed.tsv" -t2 \
+		"$M.fmd" "$M.q.fa" > "$M.tsv" 2>/dev/null
+	check_eq "$N assemblies: q_ref EXACT, q_ins PLACED at the insertion with $N carriers" \
+		"$(cut -f1,3,4,6,8 "$M.tsv" | tr '\t\n' ' ;')" "q_ref EXACT 0 REF_chr1 500;q_ins PLACED $N REF_chr1 950;"
+	check_eq "$N assemblies: PS4G events carry every gamete ($((N + 1)) for q_ref, $N for q_ins)" \
+		"$(grep -v '^#' "$M.ps4g" | awk -F'\t' 'NR>1{printf "%d,", split($1,a,",")}')" "$((N + 1)),$N,"
+	check_eq "$N assemblies: --ed-stats finds q_ref in every assembly (best 0, n_best $((N + 1)), no flag L)" \
+		"$(awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$M.ed.tsv")" "0 $((N + 1)) . 0"
+done
+# the lift file does not depend on the thread count (points sorted by a total order)
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -t1 -o "$TMP/many300.t1.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" 2>/dev/null
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -t4 -o "$TMP/many300.t4.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" 2>/dev/null
+check_eq "300 assemblies: lift with -t1, -t2 and -t4 byte-identical" \
+	"$(cmp -s "$TMP/many300.t1.lift" "$TMP/many300.lift" && cmp -s "$TMP/many300.t1.lift" "$TMP/many300.t4.lift" && echo same)" "same"
+# A k-mer with two reference copies is ambiguous and must give no lift point. 70 assemblies = the 2 kb
+# sequence g; the reference = g + its first 200 bp again, so the anchors in g[0,200) and their repeats
+# at 2000+ occur twice in the reference (36 of the 44 anchors are unique). Before the fix only 64 copies
+# were located: such a k-mer was kept, paired with one reference copy, whenever just one of the two was
+# among the 64 (and unique anchors were dropped whenever the reference copy was not).
+cat > "$TMP/mkdupref.awk" <<'AWK'
+function r(n,  s,i){s="";for(i=0;i<n;i++)s=s substr("ACGT",int(rand()*4)+1,1);return s}
+BEGIN{srand(11); g=r(2000); d=g substr(g,1,200)
+	print ">REF_chr1" > ref; print d > ref; print ">REF_chr1"; print d
+	for(i=0;i<N;i++){printf(">A%03d_c1\n",i); print g}}
+AWK
+M="$TMP/dupref70"
+awk -v N=70 -v ref="$M.ref.fa" -f "$TMP/mkdupref.awk" > "$M.fa"
+"$RB" build -d -o "$M.fmd" "$M.fa" >/dev/null 2>&1
+"$RB" ssa -s8 -o "$M.fmd.ssa" "$M.fmd" >/dev/null 2>&1
+awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$M.fa" | gzip > "$M.fmd.len.gz"
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -m 1000 -t2 -o "$M.lift" "$M.fmd" "$M.ref.fa" 2>/dev/null
+lift_rpos() { # reference positions of the points (LIFT\1 file: magic(5) n_seq(8) n_pt(8) off(8*(n_seq+1)) points(24 bytes: cpos rpos csid|rsid))
+	od -An -v -t d8 -j $(( 21 + 8 * ($(od -An -t d8 -j 5 -N 8 "$1" | tr -d ' ') + 1) )) "$1" | tr -s ' ' '\n' | awk 'NF && ++i % 3 == 2'
+}
+check_eq "two reference copies: no lift point from the duplicated k-mers, every unique anchor in all 70 assemblies" \
+	"$(lift_npt "$M.lift")/$(lift_rpos "$M.lift" | awk '$1 < 200 || $1 >= 2000' | wc -l | tr -d ' ')" "$((36 * 70))/0"
+ed_q_ref() { awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$1"; }
+M="$TMP/many100"
+# the whole read occurs more than --ed-max-occ times: located in one go, up to --ed-max-loc (auto 202) copies
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_rep.tsv" --ed-max-occ=50 -t2 "$M.fmd" "$M.q.fa" > /dev/null 2>&1
+check_eq "100 assemblies, --ed-max-occ=50: repeat path locates all 101 copies (flag R, none NA)" "$(ed_q_ref "$M.ed_rep.tsv")" "0 101 R 0"
+# an explicit --ed-max-loc is used as given
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_10.tsv" --ed-max-loc=10 -t2 "$M.fmd" "$M.q.fa" > /dev/null 2>&1
+check_eq "100 assemblies, --ed-max-loc=10: 10 copies located, flag L, 91 NA" "$(ed_q_ref "$M.ed_10.tsv")" "0 10 L 91"
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_0.tsv" --ed-max-loc=0 "$M.fmd" "$M.q.fa" > /dev/null 2>"$M.ed_0.log"
+check_eq "--ed-max-loc=0 is rejected (exit 1, error)" "$?/$(grep -c 'ed-max-loc must be >= 1' "$M.ed_0.log")" "1/1"
+
+# --- docs: the end-to-end example and its captured output stay in sync ---
+# docs/examples/run.sh writes its files next to its inputs (git-ignored); docs/examples/run.out is its output.
+(cd .. && sh docs/examples/run.sh 2>/dev/null) > "$TMP/run.out"
+check_eq "docs/examples/run.sh exits 0" "$?" "0"
+check_eq "docs/examples/run.sh output == docs/examples/run.out (regenerate: sh docs/examples/run.sh > docs/examples/run.out)" \
+	"$(diff "$TMP/run.out" "$DIR/run.out" >/dev/null && echo same || diff "$TMP/run.out" "$DIR/run.out" | head -5)" "same"
 
 # --- memory safety, if valgrind is available ---
 if command -v valgrind >/dev/null 2>&1; then
@@ -1456,6 +1540,19 @@ if command -v valgrind >/dev/null 2>&1; then
 	RB3_LOCATE_CHECK=1 valgrind --error-exitcode=99 --leak-check=full -q \
 		"$RB" refmap --ref-prefix=B73 --lift="$TMP/pe.lift" $PROMF --original-hit-order -K 2000 -t2 "$TMP/pe.fmd" "$TMP/loc_dup.fa" > /dev/null 2>"$TMP/valgrind_replay.log"
 	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on the default locate (replay, dedup) with RB3_LOCATE_CHECK=1"; cat "$TMP/valgrind_replay.log" >&2; fi
+	# the scale fixtures: lift (heap path for > 64 copies), PS4G events of > 256 gametes, --ed-stats auto
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" lift --ref-prefix=REF -k 31 -s 50 -t2 -o "$TMP/vg_many300.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" > /dev/null 2>"$TMP/valgrind_lift300.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on lift (300 assemblies)"; cat "$TMP/valgrind_lift300.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" refmap --ref-prefix=REF --lift="$TMP/many300.lift" --max-locate=1000 --ps4g="$TMP/vg_many300.ps4g" --npy="$TMP/vg_many300.npy" \
+		--anchor-dist-npy --ed-stats="$TMP/vg_many300.ed.tsv" -t2 "$TMP/many300.fmd" "$TMP/many300.q.fa" > /dev/null 2>"$TMP/valgrind_many300.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on refmap (300 assemblies)"; cat "$TMP/valgrind_many300.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" refmap --ref-prefix=REF --walk --max-locate=1000 --ps4g="$TMP/vg_many.ps4g" -t2 "$TMP/many.fmd" "$TMP/many_q.fa" > /dev/null 2>"$TMP/valgrind_many301.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on refmap with 301 hits"; cat "$TMP/valgrind_many301.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q "$RB" mem -t4 <(cat "$IDX") "$DIR/queries.fa" > /dev/null 2>"$TMP/valgrind_pipe.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks loading an index from a pipe with -t4"; cat "$TMP/valgrind_pipe.log" >&2; fi
 else
 	echo "SKIP: valgrind not installed; skipping the memory-safety pass" >&2
 fi

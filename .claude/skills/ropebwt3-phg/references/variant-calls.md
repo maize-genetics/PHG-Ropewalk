@@ -33,6 +33,7 @@ and `ropebwt3 asmqc-idx` must print a usage text. If either is missing, the buil
 From FASTA files (one or many assemblies per call; the reference is read once):
 
 ```sh
+mkdir -p gvcf   # the --gvcf directory must exist
 ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ REF.fa lineA.fa lineB.fa > qc.tsv
 ```
 

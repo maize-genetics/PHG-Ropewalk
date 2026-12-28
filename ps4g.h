@@ -26,7 +26,8 @@ int32_t rb3_gtab_find(const rb3_gtab_t *g, const char *name); // -1 if absent
 typedef struct {
 	int64_t bin_size;
 	int64_t *ev_ref_sid, *ev_bin; // parallel arrays, one entry per event
-	int32_t *ev_goff, *ev_glen;   // offset/length into garena for this event's gamete list
+	int64_t *ev_goff;             // offset into garena of this event's gamete list (64-bit: the arena can pass 2^31)
+	int32_t *ev_glen;             // length of the list
 	int32_t *ev_w;                // event weight (reads it stands for; 1 unless rb3_ps4g_acc_add_w)
 	int64_t n_ev, m_ev;
 	int32_t *garena;

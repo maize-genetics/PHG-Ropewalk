@@ -6,70 +6,52 @@ Run everything with:
 make test
 ```
 
-from the repository root. This builds `ropebwt3`, `test/test_ps4g`, `test/test_hitcount`,
-`test/test_lift` and `test/test_extract`, then runs them all:
+from the repository root. This builds `ropebwt3` and the unit-test programs below, then runs them,
+`run_integration.sh` and `run_asmqc.sh`. Every program prints `N passed, M failed` and exits non-zero
+on a failure. For an AddressSanitizer build: `make clean && make asan=1 test`.
 
-* **`test_ps4g.c`** — unit tests for `ps4g.c` (the gamete table, event
-  accumulator, BED reader, and PS4G/`.npy` writers) in isolation, with no
-  index building and no CLI. All expected values are hand-computed from a
-  small synthetic set of events; see the comments in `test_finalize()`. This
-  includes the case that matters most: two distinct gameteSets sharing one
-  bin must produce two separate `.npy` rows, never summed into one, and
-  `--npy-binary` must clip counts to presence without touching the labels.
+## Unit tests (no index files, no CLI)
 
-* **`test_hitcount.c`** — unit tests for `hitcount.c`, the atomic counter
-  behind `--target-hits`, in isolation. Covers `init`/`add`/`reached`/`short`
-  semantics, that `target<=0` means "always off" regardless of how many hits
-  are added, and a real `pthread_create` concurrency test (several threads
-  incrementing at once) proving the atomic add never loses an update — the
-  actual failure mode this module exists to prevent, since the read stage and
-  write stage run on different threads in production.
+| program | module | what it covers |
+|---|---|---|
+| `test_ps4g.c` | `ps4g.c` | gamete table, event accumulator (deduplication, no cap on the gamete set, 64-bit arena offsets), BED label reader, PS4G / `.npy` writers; two gameteSets in one bin stay two rows; `--npy-binary` |
+| `test_hitcount.c` | `hitcount.c` | the atomic counter behind `--target-hits`, including a multi-threaded add test |
+| `test_lift.c` | `lift.c` | the lift reference-position index, `--anchor-dist-npy` ternary/distance block, per-segment judgement of spliced (`chain`) reads |
+| `test_pairing.c` | `pairing.c` | paired-end helpers: mate names, insert-size estimate, pair resolution (incl. the rescue median over more than 64 projections), event gametes, concordant hits, chain pairing |
+| `test_extract.c` | `isa.c`, `snap.c`, lift projection | in-memory FM-index: `isa` entry points, extraction at every boundary and on both strands, `.isa` round trip, reference->assembly projection, the snap aligner |
+| `test_errprof.c` | `errprof.c` | error-profile statistics (mixture fits on known histograms) |
+| `test_edstats.c` | `edstats.c` | `--ed-stats` summaries, histograms, the `uint8` `.npy` header |
+| `test_asmqc.c` | `asmqc.c` | gap cost, the ksw2 alignment against an independent DP, SNP-density classes, alignment of planted events, the anchor hash table (helpers are static, so the source is included) |
 
-* **`run_integration.sh`** — builds the tiny pangenome index in
-  `docs/examples/` (the same fixture used by `docs/examples/run.sh` and
-  `docs/examples/refmap.out`) and runs `ropebwt3 refmap` end to end,
-  including `--ps4g`, `--npy`, `--npy-binary`, `--label-bed`, and
-  `--target-hits`. Checks the PS4G file structure, the `#TotalUniqueCounts`
-  invariant, that every `gameteSet` index is valid, the `.npy` header/shape
-  (readable without a numpy dependency), a count-vs-binary cell comparison,
-  the diploid label columns, and (for `--target-hits`) an exact,
-  hand-computed record count on a purpose-built 30-record fixture alternating
-  known-EXACT and known-UNPLACED reads, plus a shortfall/warning case. If a
-  `python3` with `numpy` is importable (a few known conda envs are tried as a
-  fallback) it also does a deeper `numpy.load` value check; if `valgrind` is
-  installed it runs the tool under `--leak-check=full` (including once with
-  `--target-hits` under real multi-threaded compute). Both are skipped (not
-  failed) when unavailable, with a `SKIP:` note on stderr.
+## End-to-end scripts
 
-* **`test_extract.c`** — unit tests for coordinate-based extraction: builds an
-  FM-index in memory from known random sequences (N runs, a 1-bp sequence, a
-  repeat), then checks that every `isa` entry point LF-walks exactly `pos` steps
-  to its own string start, extraction at/around every entry, sequence starts and
-  ends, length 1 and whole sequences on both strands for several bucket sizes,
-  the error codes, `.ssa` streaming vs in-memory, `.isa` round trip/validation,
-  and hand-computed `rb3_lift_project_inv` (reference->assembly) projections, and the
-  snap aligner (`snap.c`): SNPs/indels in the flank, deleted end bases, insertions
-  next to an end, repeats (ambiguous), short flanks, low identity, the clipped walk
-  alignment, and the k-mer prefilter against the full DP on 300 random cases.
+**`run_integration.sh`** builds the tiny pangenome in `docs/examples/` (the fixture of
+`docs/examples/run.sh`) and several purpose-built fixtures, and runs the CLI end to end. Sections:
 
-* **`test_lift.c`** — unit tests for the lift reference-position index and the
-  `--anchor-dist-npy` ternary/distance block (`rb3_lift_nearest_ref`,
-  `rb3_lift_ternary_state`, `rb3_ps4g_npy_finalize` with a lift index), including
-  the per-segment judgement of a spliced (`chain`) read's exon rows.
+1-3 refmap TSV (golden rows), `--ps4g`/`--npy`/`--npy-binary`, `--label-bed`; 4 `--target-hits`
+(at least the target, a prefix of the input, an early stop; the exact overshoot depends on scheduling
+and is not checked); 5 `--lift`, `chain`, PAV anchoring; 6 `chain --anchor-dist-npy`; 7-10 chain
+(contigs, `--support=best`, SA-sampling independence, `--dup-count`); 11-14 `--paired` for refmap, mem,
+chain, sw; 15 `isa` + `extract` (incl. `--lift`, a simulated pangenome when numpy is available);
+16 error-profile / span filters and edit mode; 17 `--ed-stats` / `--ed-hist`; 18 read filters and the
+GRITS flag set; 19 locate paths (sorted hits, `--original-hit-order`, `--filter-early`, `--no-tsv`);
+20 index loading with `-t` (regular file, process substitution, truncated file); 21 more than 256
+located hits; 22 scale: 100- and 300-assembly fixtures (lift anchors in every assembly, PLACED
+carriers, PS4G gamete sets, `--ed-stats`) — these fail if anything is capped at 64 or 256 copies.
+Then, if `valgrind` is installed, a memory-safety pass over the main paths.
 
-`run_integration.sh` section 6 runs `chain --npy --anchor-dist-npy` end to end on
-the fixture plus a synthetic spliced read: the missing-`--lift` error, unchanged
-stdout/PS4G/bins.tsv versus plain `--npy`, the `3*n_gametes+2` shape and layout
-sidecar (identical to `refmap`'s), and a numpy check of the ternary definition.
+A `python3` with `numpy` enables deeper `.npy` checks (`verify_ps4g_npy.py`, the extract fixtures
+`simulate_pangenome.py` / `check_extract_*.py`); without it those are skipped with a `SKIP:` note,
+not failed. Same for `valgrind`.
 
-`run_integration.sh` section 7 covers `isa`/`extract`: regions and TSV queries against
-the FASTA, error reporting/exit status, `--clamp`, `-t4` vs `-t1`, `-w`, in-memory vs
-file entry points, `--lift`/`--project-only` (incl. inverted and split founders), and
-a scaled-down run of the shared simulated pangenome (`simulate_pangenome.py`, checked
-by `check_extract_fixture.py`, its X->X junctions by `check_extract_junctions.py` and boundaries inside deletions /
-at insertions by `check_extract_boundaries.py`;
-skipped without numpy), plus a crafted fixture where adjacent pieces `[a,m)`/`[m,b)` must
-meet at m for a deletion, insertion, replacement, low-identity flank and the '-' strand.
+**`run_asmqc.sh`** runs `asmqc` (lift mode), `asmqc-fa` and `asmqc-idx` on a synthetic
+reference/assembly pair with planted events (`make_asmqc_fixture.py`: SNPs, small indels, a
+replacement, large indels, an inversion, a translocation, a solo LTR), checks the QC table,
+`--variants`, `--chains` and `--gvcf` (`check_asmqc_gvcf.py`), and smoke-tests
+`scripts/asmqc_summary.py`.
 
-Outputs land in `test/output/` and `test/tmp/` (gitignored); `make clean`
-removes them along with the build artifacts.
+Fixture generators: `make_pe_fixture.py`, `make_err_fixture.py`, `make_edit_fixture.py`,
+`make_homology_fixture.py`, `make_asmqc_fixture.py`, `simulate_pangenome.py`.
+
+Outputs land in `test/output/`, `test/tmp/` and `test/tmp_asmqc/` (gitignored); `make clean` removes
+them along with the build artifacts.

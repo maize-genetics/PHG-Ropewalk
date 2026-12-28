@@ -1,0 +1,82 @@
+# extract: Oh43_chr1 [290,320) in Oh43's own coordinates (0-based, half-open), and its reverse complement
+>Oh43_chr1:290-320
+TCTATTGACTTTCGTACCTTGGGGGTCGTT
+>Oh43_chr1:290-320:-
+AACGACCCCCAAGGTACGAAAGTCAATAGA
+# extract --lift --project-only: where B73_chr1 [250,350) (across the insertion point 300) is in Oh43
+qid	ref_contig	ref_start	ref_end	assembly	contig	start	end	strand	status	method	snap	snap_shift	raw_start	raw_end
+B73_chr1:250-350	B73_chr1	250	350	Oh43	Oh43_chr1	250	850	+	ok	local,local	snap,snap	0,0	Oh43_chr1:250:+	Oh43_chr1:850:+
+# extract --lift: that sequence, from Oh43 (the 500 bp insertion included: 600 bp)
+>B73_chr1:250-350 Oh43_chr1:250-850:+ ref=B73_chr1:250-350 snap=snap,snap
+GTCAGTTCCATCACCCTAAGTAACCGAATAATGCGTTCGCTCTATTGACTTTCGTACCTTGGGGGTCGTTACCACTCTGTTCCCACGAGCGGCATTTCTG
+GATGGCCAGCTTTTGACATTTAATTTCACCCATAAACCAGCGTAAAGCTGCAAGTGGCTCCATGAACTTAGCTGCTAGTGTCAGACTCGCCTCGGATCCT
+TACTACACTAACTTGAACGCCTAGTGGTCAAAGAGTACTGGTAATCGTCGGTATCTATATAAGCAGGGGAGGGGAAACATTTGTTCTCAGCCGGTGACTC
+CTAATGCTAAGACATTTCCCTTCAGGGGGGGCTCCCCCGCGATGCCATAAATCTGAGCAACCAGCTGAAGCAGGCACGACAGTGCGACATTATATCACTG
+TGGTAGGTTAGCTTCATCTAATGTCCAACTAGCCGGCCAATTCGCATGATACCTCTCCATCTGACCCAAGATTGTGCTTGTTCAATTCTTCTTAACGTGA
+TAACAGAATCAAACCTGCCAGGCGGTCGTCGCGGACCTCGGTCGAAGTAGACGACGCGCTCATTCCCTTGTCGGAGAGTTATGGAACAAGGACGCTGTCT
+# asmqc-idx --gvcf: QC table, first 12 columns (all columns: docs/asmqc.md)
+taxon	chrom	ref_len	n_anchorable	n_pts	mapped_bp	frac_mapped	inv_bp	other_chr_bp	scaf_bp	gap_bp	n_chain
+Oh43	B73_chr1	600	57	54	591	0.985000	0	0	0	9	1
+Oh43	ALL	600	57	54	591	0.985000	0	0	0	9	1
+Ki3	B73_chr1	600	57	54	591	0.985000	0	0	0	9	1
+Ki3	ALL	600	57	54	591	0.985000	0	0	0	9	1
+# asmqc-idx --gvcf: Ki3.g.vcf without the ## header (ALT shortened here; Ki3's SNP is inside the inserted allele)
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	Ki3
+chr1	1	.	G	<NON_REF>	.	.	ASM_Chr=chr1;ASM_End=299;ASM_Start=1;ASM_Strand=+;END=299	GT:AD:DP:PL	0:30,0:30:0,90,90
+chr1	300	.	T	TTTCGTACCTTG...(501 bp),<NON_REF>	.	.	ASM_Chr=chr1;ASM_End=800;ASM_Start=300;ASM_Strand=+	GT:AD:DP:PL	1:0,30,0:30:90,90,0
+chr1	301	.	A	<NON_REF>	.	.	ASM_Chr=chr1;ASM_End=1091;ASM_Start=801;ASM_Strand=+;END=591	GT:AD:DP:PL	0:30,0:30:0,90,90
+# refmap --lift (columns: docs/refmap.md#the-per-read-table-standard-output)
+ins_query	150	PLACED	6	Mo17_chr1:+,CML247_chr1:+,Ki3_chr1:+,Oh43_chr1:+,Tx303_chr1:+,B97_chr1:+	B73_chr1	+	500	500	0	0
+ins_query_rc	150	PLACED	6	Mo17_chr1:-,CML247_chr1:-,Ki3_chr1:-,Oh43_chr1:-,Tx303_chr1:-,B97_chr1:-	B73_chr1	+	500	500	0	0
+ref_query	150	EXACT	0	.	B73_chr1	+	250	400	150	0
+ins_query_1snp	150	PLACED	6	Mo17_chr1:+,CML247_chr1:+,Ki3_chr1:+,Oh43_chr1:+,Tx303_chr1:+,B97_chr1:+	B73_chr1	+	500	500	0	0
+unrelated	120	UNPLACED	0	.	.	.	.	.	.	.
+# refmap --ps4g --npy --anchor-dist-npy: the PS4G file (without its #Command line)
+#PS4G
+#version=2.0
+#TotalUniqueCounts: 4
+#gamete	gameteIndex	count
+#B73	0	1
+#B97	1	3
+#CML247	2	3
+#Ki3	3	3
+#Mo17	4	3
+#Oh43	5	3
+#Tx303	6	3
+gameteSet	refContig	refPosBinned	count
+0	chr1	0	1
+1,2,3,4,5,6	chr1	1	3
+# ... and the npy sidecars: rows (bins.tsv), columns (gametes.tsv), column blocks (layout.tsv)
+row	contig	bin
+0	chr1	0
+1	chr1	1
+gameteIndex	sampleName
+0	B73
+1	B97
+2	CML247
+3	Ki3
+4	Mo17
+5	Oh43
+6	Tx303
+block	start_col	end_col	meaning
+count	0	7	read count (or presence if npy_binary), per founder
+ternary	7	14	match(1)/diverged(0)/deletion(-1) per founder
+distance	14	21	bp to nearest lift anchor per founder (-1 = no anchor)
+labels	21	23	gA, gB diploid training labels (-1 = unlabeled)
+# npy: 312 bytes; header: {'descr': '<i4', 'fortran_order': False, 'shape': (2, 23), }
+# chain --lift
+readName	refContig	refPos	gameteSet
+ins_query	pav:chr1	0	1,2,3,4,5,6	1
+ins_query_rc	pav:chr1	0	1,2,3,4,5,6	1
+ref_query	chr1	250	0
+ins_query_1snp	pav:chr1	0	1,2,3,4,5,6	1
+# hapdiv: per 101-mer of B73_chr1, every 50 bp (columns: docs/original-commands.md)
+B73_chr1	0	251	1	0	7	0	0	0	0	0	0
+B73_chr1	200	351	1	0	1	0	0	0	0	0	0
+B73_chr1	300	551	1	0	7	0	0	0	0	0	0
+# refmap --walk (DEPRECATED)
+ins_query	150	PLACED	6	Mo17_chr1:+,CML247_chr1:+,Ki3_chr1:+,Oh43_chr1:+,Tx303_chr1:+,B97_chr1:+	B73_chr1	+	300	300	0	500
+ins_query_rc	150	PLACED	6	Mo17_chr1:-,CML247_chr1:-,Ki3_chr1:-,Oh43_chr1:-,Tx303_chr1:-,B97_chr1:-	B73_chr1	-	300	300	0	500
+ref_query	150	EXACT	0	.	B73_chr1	+	250	400	150	0
+ins_query_1snp	150	PLACED	6	Mo17_chr1:+,CML247_chr1:+,Ki3_chr1:+,Oh43_chr1:+,Tx303_chr1:+,B97_chr1:+	B73_chr1	+	300	300	0	575
+unrelated	120	UNPLACED	0	.	.	.	.	.	.	.

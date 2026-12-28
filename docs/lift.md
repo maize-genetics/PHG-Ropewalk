@@ -14,6 +14,11 @@ translated from the anchors on either side).
 
 The construction, file format and the query side are described in [lift-second-ssa.md](lift-second-ssa.md).
 
+> **Use `-k 50 -s 200`, not the defaults.** `ropebwt3 lift` without `-k`/`-s` builds a sparse lift (`-k 100
+> -s 2000`, kept so that the original benchmark can be reproduced). Every recommended `refmap`, `chain` and GRITS
+> command in these pages assumes a `-k 50 -s 200` lift (10 times denser), and the GRITS projection options need
+> that density. A lift does not record its `k` and `s` (see below), so nothing warns you if a sparse one is used.
+
 ## Inputs and outputs
 
 ```sh

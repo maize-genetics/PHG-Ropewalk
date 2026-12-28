@@ -1185,7 +1185,7 @@ static void qc_gvcf_emit(FILE *fp, const char *chrom, const char *asm_lab, const
 	int64_t ni = b->n_gi, x, j, ns = 0;
 	int64_t nbad[3] = { 0, 0, 0 }; // ASM_Start/ASM_End not one contiguous assembly run: ref blocks, insertions, replacements
 	uint8_t *tmp = 0; int64_t m_tmp = 0;
-	qsort(gi, ni, sizeof(qa_gins_t), qa_cmp_gins);
+	if (ni > 1) qsort(gi, ni, sizeof(qa_gins_t), qa_cmp_gins); // gi may be NULL when ni == 0 (qsort(NULL, 0) is undefined)
 	// 1) left-align deletions: shift a run left while the base before it equals its last base. The base that would
 	// become the run's anchor (p - 2) must itself be aligned, or already deleted (the run then joins that run);
 	// otherwise the shift stops one base short, so a deletion is never moved onto the sequence start or next to an
@@ -1241,7 +1241,7 @@ static void qc_gvcf_emit(FILE *fp, const char *chrom, const char *asm_lab, const
 		} else if (a >= 0 && QA_GV(a) == QA_G_DEL) gi[j].pos = a, cnt[7]++;
 		else gi[j].pos = -1, cnt[6]++;
 	}
-	qsort(gi, ni, sizeof(qa_gins_t), qa_cmp_gins);
+	if (ni > 1) qsort(gi, ni, sizeof(qa_gins_t), qa_cmp_gins);
 	for (j = 0; j < ni && gi[j].pos < 0; ++j) {}
 	// 4) records
 	for (x = 0; x < len; ) {
@@ -1985,7 +1985,7 @@ static int qc_opt_parse1(qc_opt_t *opt, int c, const char *arg, int *n_threads, 
 	else if (c == 310) {
 		qc_var_fp = fopen(arg, "w");
 		if (qc_var_fp == 0) { fprintf(stderr, "ERROR: cannot write '%s'\n", arg); exit(1); }
-		fprintf(qc_var_fp, "#asm_seq\tref_seq\tpos(1-based)\ttype\tref|ref_len\talt|asm_len\n");
+		fprintf(qc_var_fp, "#asm_seq\tref_seq\tpos(1-based)\ttype\tref|ref_len\talt|asm_len\trep_code(REP only)\n");
 	}
 	else if (c == 311) qc_gvcf_dir = (char*)arg;
 	else if (c == 312) qa_homo_on = 1;

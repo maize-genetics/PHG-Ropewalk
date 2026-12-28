@@ -1,6 +1,8 @@
 # Documentation index
 
-Start with the repository [README](../README.md). The pages below go into depth; the order follows the README.
+Start with the repository [README](../README.md). For the whole story on a toy pangenome in one page (build once,
+then extract sequence, call variants and place reads), read [tour.md](tour.md). The pages below go into depth; the
+order follows the README.
 
 ## User documentation
 
