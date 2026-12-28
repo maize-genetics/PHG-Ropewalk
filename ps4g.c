@@ -121,9 +121,9 @@ void rb3_ps4g_acc_add_w(rb3_ps4g_acc_t *acc, int64_t ref_sid, int64_t pos, const
 	int32_t buf[256], *tmp, n, m, i;
 	int64_t bin, ei, gi;
 	if (ref_sid < 0 || n_gametes <= 0) return;
-	// Deduplicate ALL the gametes first, then cap the distinct set at 256. The input may list one
-	// gamete per located hit (several hits per assembly, and in (sequence, position) order with sorted
-	// hits), so capping before deduplicating would keep only the assemblies that come first.
+	// Deduplicate ALL the gametes (one entry per located hit: several per assembly, in (sequence,
+	// position) order with sorted hits). Every distinct gamete is kept: the set used to be capped at
+	// 256, which truncated events on panels of more than 256 assemblies.
 	n = n_gametes;
 	tmp = n <= 256? buf : RB3_MALLOC(int32_t, n);
 	memcpy(tmp, gametes, n * sizeof(int32_t));
@@ -131,19 +131,20 @@ void rb3_ps4g_acc_add_w(rb3_ps4g_acc_t *acc, int64_t ref_sid, int64_t pos, const
 	m = 0;
 	for (i = 0; i < n; ++i)
 		if (i == 0 || tmp[i] != tmp[m-1]) tmp[m++] = tmp[i];
-	if (m > 256) m = 256; // at most 256 distinct gametes per event
 	bin = pos / acc->bin_size;
 
 	ei = acc->n_ev;
-	RB3_GROW(int64_t, acc->ev_ref_sid, ei, acc->m_ev);
-	acc->ev_bin  = RB3_REALLOC(int64_t, acc->ev_bin,  acc->m_ev);
-	acc->ev_goff = RB3_REALLOC(int32_t, acc->ev_goff, acc->m_ev);
-	acc->ev_glen = RB3_REALLOC(int32_t, acc->ev_glen, acc->m_ev);
-	acc->ev_w    = RB3_REALLOC(int32_t, acc->ev_w,    acc->m_ev);
+	if (ei >= acc->m_ev) { // the five parallel arrays grow together (they used to be realloc()ed on every event)
+		RB3_GROW(int64_t, acc->ev_ref_sid, ei, acc->m_ev);
+		acc->ev_bin  = RB3_REALLOC(int64_t, acc->ev_bin,  acc->m_ev);
+		acc->ev_goff = RB3_REALLOC(int64_t, acc->ev_goff, acc->m_ev);
+		acc->ev_glen = RB3_REALLOC(int32_t, acc->ev_glen, acc->m_ev);
+		acc->ev_w    = RB3_REALLOC(int32_t, acc->ev_w,    acc->m_ev);
+	}
 	acc->ev_w[ei] = weight > 0? weight : 1;
 	acc->ev_ref_sid[ei] = ref_sid;
 	acc->ev_bin[ei] = bin;
-	acc->ev_goff[ei] = (int32_t)acc->n_garena;
+	acc->ev_goff[ei] = acc->n_garena; // 64-bit: the arena passes 2^31 entries at ~90 M events (~24 gametes each on the 88-assembly maize panel)
 	acc->ev_glen[ei] = m;
 	acc->n_ev = ei + 1;
 
@@ -281,7 +282,7 @@ static int bed_lookup(const rb3_bed_t *bed, int64_t ref_sid, int64_t pos, int32_
  * finalize: sort + write PS4G / npy *
  *******************/
 
-typedef struct { int64_t ref_sid, bin; int32_t goff, glen, w; } ev_t;
+typedef struct { int64_t ref_sid, bin, goff; int32_t glen, w; } ev_t;
 
 static const int32_t *g_sort_arena; // scratch for ev_cmp during the single-threaded finalize sort
 
@@ -299,7 +300,7 @@ static int ev_cmp(const void *a, const void *b)
 	return 0;
 }
 
-typedef struct { int64_t ref_sid, bin; int32_t goff, glen, count; } row_t; // one unique (ref_sid,bin,gameteSet)
+typedef struct { int64_t ref_sid, bin, goff; int32_t glen, count; } row_t; // one unique (ref_sid,bin,gameteSet)
 
 // the npy matrix, NPY_ROW_BLK rows per task: rows are sorted by (ref_sid, bin), so within a block the
 // nearest-anchor search of each gamete continues from the previous row (rb3_lift_nearest_ref_hint)

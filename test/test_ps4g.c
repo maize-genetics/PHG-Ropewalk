@@ -112,6 +112,19 @@ static void test_acc_dedup_before_cap(void)
 		if (acc->garena[acc->ev_goff[0] + i] != i) ok = 0;
 	CHECK(ok, "acc_add: the 100 gametes are 0..99, sorted");
 	rb3_ps4g_acc_destroy(acc);
+	// no cap on the distinct set: 300 gametes (a 300-assembly panel) stay 300
+	acc = rb3_ps4g_acc_init(100);
+	for (i = 0; i < 300; ++i) g[i] = 299 - i;
+	rb3_ps4g_acc_add(acc, 0, 0, g, 300);
+	CHECK(acc->ev_glen[0] == 300 && acc->garena[acc->ev_goff[0]] == 0 && acc->garena[acc->ev_goff[0] + 299] == 299,
+		  "acc_add: 300 distinct gametes -> all 300 kept, sorted (no 256 cap)");
+	// the arena offset is 64-bit: an 88-assembly run passes 2^31 arena entries at tens of millions of reads
+	CHECK(sizeof(acc->ev_goff[0]) == 8, "acc: ev_goff is 64-bit");
+	for (i = 0; i < 40; ++i) rb3_ps4g_acc_add(acc, 0, i * 100, g, 1 + i % 3); // many events: the parallel arrays grow together
+	ok = (acc->n_ev == 41);
+	for (i = 1; i < 41 && ok; ++i) if (acc->ev_bin[i] != i - 1 || acc->ev_glen[i] != 1 + (i - 1) % 3 || acc->ev_w[i] != 1) ok = 0;
+	CHECK(ok, "acc_add: 41 events, bins/lengths/weights intact after growing");
+	rb3_ps4g_acc_destroy(acc);
 }
 
 /*******************************************
