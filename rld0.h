@@ -61,6 +61,7 @@ extern "C" {
 	rld_t *rld_restore(const char *fn);
 	extern int rld_n_load_threads; // threads for rld_restore() and rb3_ssa_restore() (default 1)
 	int rld_pread_mt(int fd, uint64_t off, void *dst, uint64_t len, int n_threads);
+	int rld_fp_can_pread(FILE *fp); // a regular file or block device (not a pipe/FIFO/stdin)
 	rld_t *rld_restore_mmap(const char *fn);
 
 	void rld_itr_init(const rld_t *e, rlditr_t *itr, uint64_t k);

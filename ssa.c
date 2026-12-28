@@ -900,7 +900,7 @@ rb3_ssa_t *rb3_ssa_restore(const char *fn)
 		return 0;
 	}
 	fread(sa->r2i, 8, sa->m, fp);
-	if (rld_n_load_threads > 1 && fp != stdin && fn && strcmp(fn, "-")) { // the large array by pread(), in parallel (rld0.c)
+	if (rld_n_load_threads > 1 && rld_fp_can_pread(fp)) { // the large array by pread(), in parallel (rld0.c)
 		if (rld_pread_mt(fileno(fp), (uint64_t)ftello(fp), sa->ssa, (uint64_t)sa->n_ssa * 8, rld_n_load_threads) < 0) {
 			free(sa->r2i); free(sa->ssa); free(sa); fclose(fp);
 			return 0;

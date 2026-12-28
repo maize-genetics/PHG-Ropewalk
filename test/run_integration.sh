@@ -1348,6 +1348,21 @@ check_eq "rows-by-status log line == status column of the table" "$(st_log "$TMP
 "$RB" $LOC -t2 --no-tsv "$PIDX" "$TMP/loc_mut.fa" > /dev/null 2> "$TMP/st_notsv.log"
 check_eq "--no-tsv: the log counts the statuses the --filter-early table has" "$(st_log "$TMP/st_notsv.log")" "$(st_tab "$TMP/st_early.tsv")"
 
+# --- 20. index loading with -t threads: regular files by pread(), anything else by fread() ---
+# A pipe / process substitution cannot be read with pread(): it must fall back to the serial read
+# (develop and -t1 always worked), not fail.
+"$RB" mem -t1 "$IDX" "$DIR/queries.fa" > "$TMP/load_t1.txt" 2>/dev/null
+"$RB" mem -t4 <(cat "$IDX") "$DIR/queries.fa" > "$TMP/load_pipe.txt" 2>"$TMP/load_pipe.log"
+check_eq "index from a process substitution with -t4: exit 0" "$?" "0"
+check_eq "index from a process substitution with -t4: same output as -t1 from the file" \
+	"$(cmp -s "$TMP/load_t1.txt" "$TMP/load_pipe.txt" && echo same)" "same"
+"$RB" mem -t4 "$IDX" "$DIR/queries.fa" > "$TMP/load_t4.txt" 2>/dev/null
+check_eq "index file with -t4 (pread): same output as -t1" "$(cmp -s "$TMP/load_t1.txt" "$TMP/load_t4.txt" && echo same)" "same"
+head -c 2000 "$IDX" > "$TMP/trunc.fmd" # a truncated BWT: the parallel readers report the short read
+"$RB" mem -t4 "$TMP/trunc.fmd" "$DIR/queries.fa" > /dev/null 2>"$TMP/load_trunc.log"
+check_eq "truncated index with -t4: exit 1 with an error, not a crash" \
+	"$?/$(grep -c 'failed to read the BWT' "$TMP/load_trunc.log")" "1/1"
+
 # --- memory safety, if valgrind is available ---
 if command -v valgrind >/dev/null 2>&1; then
 	valgrind --error-exitcode=99 --leak-check=full -q \

@@ -6,12 +6,26 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include "rld0.h"
 #include "kthread.h"
 
 /* Index loading with several threads (rld_n_load_threads, set by rb3_set_load_threads()): the large
- * arrays of a file are read in pieces with pread() in parallel. Same bytes in the same places. */
+ * arrays of a file are read in pieces with pread() in parallel. Same bytes in the same places.
+ * pread() needs a regular file (or block device): a pipe, FIFO or process substitution (<(...))
+ * is read with fread() as before (rld_fp_can_pread). The workers report a failed read through
+ * an atomic store, so several failing at once is not a data race. */
 int rld_n_load_threads = 1;
+
+int rld_fp_can_pread(FILE *fp)
+{
+	struct stat st;
+	if (fp == 0 || fp == stdin) return 0;
+	if (fstat(fileno(fp), &st) != 0) return 0;
+	return S_ISREG(st.st_mode) || S_ISBLK(st.st_mode);
+}
+
+static inline void rld_set_err(int *err) { __atomic_store_n(err, 1, __ATOMIC_RELAXED); }
 
 typedef struct { int fd; uint64_t off; uint8_t *dst; uint64_t len, piece; int err; } rld_pread_t;
 
@@ -22,7 +36,7 @@ static void rld_pread_worker(void *data, long i, int tid)
 	(void)tid;
 	while (got < n) {
 		ssize_t r = pread(d->fd, d->dst + st + got, n - got, (off_t)(d->off + st + got));
-		if (r <= 0) { d->err = 1; return; }
+		if (r <= 0) { rld_set_err(&d->err); return; }
 		got += (uint64_t)r;
 	}
 }
@@ -37,7 +51,7 @@ static void rld_blk_read_worker(void *data, long i, int tid) // one block z[i] o
 	(void)tid;
 	while (got < w * 8) {
 		ssize_t r = pread(d->fd, dst + got, w * 8 - got, (off_t)(d->off + st * 8 + got));
-		if (r <= 0) { d->err = 1; return; }
+		if (r <= 0) { rld_set_err(&d->err); return; }
 		got += (uint64_t)r;
 	}
 }
@@ -352,7 +366,7 @@ rld_t *rld_restore(const char *fn)
 		for (i = 1; i < e->n; ++i)
 			e->z[i] = RLD_CALLOC(uint64_t, RLD_LSIZE);
 	}
-	if (rld_n_load_threads > 1 && fp != stdin) { // the blocks and the frame index by pread(), in parallel
+	if (rld_n_load_threads > 1 && rld_fp_can_pread(fp)) { // the blocks and the frame index by pread(), in parallel
 		uint64_t off = (uint64_t)ftello(fp);
 		int fd = fileno(fp), err = 0;
 		rld_blk_read_t d;
