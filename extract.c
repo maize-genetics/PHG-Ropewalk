@@ -721,7 +721,8 @@ static int usage_extract(FILE *fp, const ext_opt_t *o)
 	fprintf(fp, "                 one header line allowed, '#' lines skipped\n");
 	fprintf(fp, "  --clamp        clip intervals to [0,contig length) instead of rejecting them\n");
 	fprintf(fp, "Index:\n");
-	fprintf(fp, "  -I FILE        position lookup from `phg-ropewalk build-extract-index` [<idx.fmd>.isa; if\n");
+	fprintf(fp, "  -I, --extract-index=FILE\n");
+	fprintf(fp, "                 position lookup from `phg-ropewalk build-extract-index` [<idx.fmd>.isa; if\n");
 	fprintf(fp, "                 absent, rebuilt in memory from <idx.fmd>.ssa on every run]\n");
 	fprintf(fp, "  -M             load the FMD via mmap\n");
 	fprintf(fp, "  -t INT         number of threads [%d]\n", o->n_threads);
@@ -786,6 +787,7 @@ int main_extract(int argc, char *argv[])
 		{ "snap-margin",      ko_required_argument, 418 },
 		{ "max-span-excess",  ko_required_argument, 419 },
 		{ "max-span-ratio",   ko_required_argument, 420 },
+		{ "extract-index",    ko_required_argument, 'I' }, // long form of -I
 		{ 0, 0, 0 }
 	};
 
@@ -877,7 +879,7 @@ int main_extract(int argc, char *argv[])
 		if (opt.isa_fn) {
 			ctx.isa = rb3_isa_restore(opt.isa_fn);
 			if (ctx.isa == 0) {
-				fprintf(stderr, "ERROR: failed to read the position lookup '%s' given with -I (missing, truncated, or not written by `phg-ropewalk build-extract-index`)\n", opt.isa_fn);
+				fprintf(stderr, "ERROR: failed to read the position lookup '%s' given with -I/--extract-index (missing, truncated, or not written by `phg-ropewalk build-extract-index`)\n", opt.isa_fn);
 				ret = 1; goto end_extract;
 			}
 		} else {
@@ -893,7 +895,7 @@ int main_extract(int argc, char *argv[])
 			} else {
 				if (rb3_verbose >= 3)
 					fprintf(stderr, "[M::%s] no '%s': rebuilding the position lookup in memory from the .ssa, which repeats on every run; "
-							"`phg-ropewalk build-extract-index %s` writes it once (or pass -I FILE)\n", __func__, buf, argv[o.ind]);
+							"`phg-ropewalk build-extract-index %s` writes it once (or pass --extract-index FILE)\n", __func__, buf, argv[o.ind]);
 				strcat(strcpy(buf, argv[o.ind]), ".ssa");
 				ctx.isa = rb3_isa_from_ssa_file(buf, ctx.sid->n_seq, ctx.sid->len, 12, RB3_ISA_FWD);
 				if (ctx.isa == 0) {

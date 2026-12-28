@@ -53,7 +53,7 @@ for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done
 
 - **Output:** `gvcf/<name>.g.vcf` per assembly: SNPs, indels and reference blocks. A base with no alignment has no
   record, so "same as the reference" and "unknown" stay distinct. `qc.tsv` is the usual QC table.
-- **`asmqc-idx` needs** `INDEX.fmd`, `INDEX.fmd.len.gz` and the position lookup (`--isa FILE`, from `build-extract-index`, or it derives it from
+- **`asmqc-idx` needs** `INDEX.fmd`, `INDEX.fmd.len.gz` and the position lookup (`--extract-index FILE`, from `build-extract-index`, or it derives it from
   `INDEX.fmd.ssa` at start-up). It does not use the lift. Its output is the same as `asmqc-fa` on the FASTAs the
   index was built from. Whole assemblies only; it cannot be limited to a region.
 - **Cost (maize, 2.1 Gb):** from FASTA about 3-5 minutes and 8-9 GB per assembly; from an 88-assembly index about

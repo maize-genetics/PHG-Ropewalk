@@ -2474,10 +2474,11 @@ int main_asmqc_idx(int argc, char *argv[])
 	double t0 = rb3_realtime();
 	static ko_longopt_t lopts[64];
 
-	{ // asmqc's long options plus --isa / --lines / --no-mmap
+	{ // asmqc's long options plus --extract-index (old name --isa, kept as an alias) / --lines / --no-mmap
 		int32_t n = 0;
 		while (qc_long_options[n].name) lopts[n] = qc_long_options[n], ++n;
-		lopts[n].name = "isa", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401;
+		lopts[n].name = "extract-index", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401;
+		lopts[n].name = "isa", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401; // undocumented alias
 		lopts[n].name = "lines", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 402;
 		lopts[n].name = "no-mmap", lopts[n].has_arg = ko_no_argument, lopts[n++].val = 403;
 		lopts[n].name = 0;
@@ -2501,7 +2502,7 @@ int main_asmqc_idx(int argc, char *argv[])
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  --ref-prefix STR  reference taxon (sequences named STR_*; no '_' in STR), e.g. B73 [required]\n");
 		fprintf(stderr, "  --lines FILE      taxa to call, one per line\n");
-		fprintf(stderr, "  --isa FILE        position lookup from build-extract-index [<idx.fmd>.isa, else derived from <idx.fmd>.ssa]\n");
+		fprintf(stderr, "  --extract-index FILE\n                    position lookup from build-extract-index [<idx.fmd>.isa, else derived from <idx.fmd>.ssa]\n");
 		fprintf(stderr, "  --no-mmap         read the FMD into memory instead of mmap\n");
 		qc_opt_usage(&opt, n_threads);
 		fprintf(stderr, "Memory: the FMD (mmap, shared between processes) + one assembly and the reference (~8-10 GB for maize).\n");
@@ -2526,7 +2527,7 @@ int main_asmqc_idx(int argc, char *argv[])
 		if ((fp = fopen(buf, "rb")) != 0) { fclose(fp); isa = rb3_isa_restore(buf); }
 		else isa = rb3_isa_from_ssa_file(strcat(strcpy(buf, argv[o.ind]), ".ssa"), sid->n_seq, sid->len, 12, RB3_ISA_FWD);
 	}
-	if (isa == 0 || rb3_isa_check_fmi(isa, &f) < 0) { fprintf(stderr, "ERROR: no usable position lookup (.isa, or .ssa to derive it) for this index; `phg-ropewalk build-extract-index %s` writes the .isa\n", argv[o.ind]); return 1; }
+	if (isa == 0 || rb3_isa_check_fmi(isa, &f) < 0) { fprintf(stderr, "ERROR: no usable position lookup (.isa, or .ssa to derive it) for this index; `phg-ropewalk build-extract-index %s` writes the .isa (or pass --extract-index FILE)\n", argv[o.ind]); return 1; }
 	fprintf(stderr, "[M::%s::%.1f] index loaded: %ld sequences\n", __func__, rb3_realtime() - t0, (long)sid->n_seq);
 	// taxa in index order
 	for (i = 0; i < sid->n_seq; ++i) {

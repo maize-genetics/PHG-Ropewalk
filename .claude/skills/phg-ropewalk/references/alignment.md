@@ -128,7 +128,7 @@ phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --pro
 - `build-extract-index` builds the position lookup `extract` needs (a sampled inverse suffix array, `.isa`; the
   old name `isa` still works). Without the `.isa`, `extract` gives the same output but rebuilds the lookup in
   memory at the start of every run (about 21 s for an 88-assembly maize index, 9-15 s for 112 cassava assemblies)
-  and writes nothing; with a read-only index folder, write it elsewhere with `-o FILE` and pass `-I FILE`.
+  and writes nothing; with a read-only index folder, write it elsewhere with `-o FILE` and pass `-I FILE` (long form `--extract-index FILE`).
 - Bad queries are reported on stderr and skipped, with exit status 1; failed lift translations are reported but
   do not change the exit status. With `--lift` the header says where the piece came from.
 - `--lift-k` must be the `-k` the lift was built with (default 100); it only matters for inverted regions.

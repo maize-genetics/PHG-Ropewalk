@@ -866,6 +866,10 @@ check_eq "extract: no .isa and no .ssa -> error names build-extract-index" "$(gr
 mv "$TMP/moved.ssa" "$IDX.ssa"
 "$RB" extract -I "$TMP/moved.isa" -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_I.fa" 2>/dev/null
 check_eq "extract -I FILE: same output" "$(cmp -s "$TMP/rand1.fa" "$TMP/rand_I.fa" && echo same)" "same"
+"$RB" extract --extract-index="$TMP/moved.isa" -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_xi.fa" 2>/dev/null
+check_eq "extract --extract-index=FILE (long form of -I): same output" "$(cmp -s "$TMP/rand1.fa" "$TMP/rand_xi.fa" && echo same)" "same"
+"$RB" extract --extract-index "$TMP/moved.isa" -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_xi2.fa" 2>/dev/null
+check_eq "extract --extract-index FILE (separate argument): same output" "$(cmp -s "$TMP/rand1.fa" "$TMP/rand_xi2.fa" && echo same)" "same"
 "$RB" extract -I /nonexistent.isa "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_noI.log"
 check_eq "extract -I missing file -> exit 1" "$?" "1"
 check_eq "extract -I missing file -> error names the file" "$(grep -c "ERROR:.*'/nonexistent.isa'" "$TMP/ext_noI.log")" "1"

@@ -44,8 +44,8 @@ stderr (naming `build-extract-index`). Measured with `extract -M` on one 100 bp 
 every run on an 88-assembly maize index and 9-15 s on a 112-assembly cassava index, where loading the `.isa` takes
 0.6 s and 0.3 s; peak memory is about the same either way. `asmqc-idx` does the same. With neither `.isa` nor
 `.ssa`, `extract` stops with an error that names `ssa` and `build-extract-index`. If the lookup has another name,
-or lives in a folder of your own because the index folder is read-only, pass it with `-I FILE`
-(`build-extract-index -o FILE` writes it anywhere).
+or lives in a folder of your own because the index folder is read-only (`build-extract-index -o FILE` writes it
+anywhere), pass it with `-I FILE`, long form `--extract-index FILE`.
 
 ## Inputs and outputs
 
@@ -111,7 +111,7 @@ From `phg-ropewalk build-extract-index` and `phg-ropewalk extract` with no argum
 |---|---|
 | `-f FILE` | queries from a TSV (`-` = stdin), see above |
 | `--clamp` | clip intervals to the contig instead of rejecting them |
-| `-I FILE` | position lookup from `phg-ropewalk build-extract-index` [`<idx.fmd>.isa`; if absent, rebuilt in memory from `<idx.fmd>.ssa` on every run] |
+| `-I FILE`, `--extract-index=FILE` | position lookup from `phg-ropewalk build-extract-index` [`<idx.fmd>.isa`; if absent, rebuilt in memory from `<idx.fmd>.ssa` on every run] |
 | `-M` | load the FMD via mmap |
 | `-t INT` | threads [1] |
 | `--lift=FILE` | `phg-ropewalk lift` map; queries are then reference intervals |

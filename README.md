@@ -28,7 +28,7 @@ builds only `phg-ropewalk`, so scripts that call `ropebwt3` must be updated, for
 `sed -i -E 's#(^|[^[:alnum:]_.-])ropebwt3([^[:alnum:]_-]|$)#\1phg-ropewalk\2#g' my_pipeline.sh` (GNU sed; check
 the result, as it also renames comments and `lh3/ropebwt3` links). Every subcommand and option is unchanged, the original ropebwt3 commands are all
 still there, and existing indexes, lifts and other files work as before. The fork's `isa` command is now called
-`build-extract-index`; `isa` still works as before. The skill scripts read the binary from
+`build-extract-index` and `asmqc-idx --isa` is now `--extract-index`; both old names still work as before. The skill scripts read the binary from
 `PHG_ROPEWALK` (the old `ROPEBWT3` variable is still honoured).
 
 ## Contents
