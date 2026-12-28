@@ -21,6 +21,12 @@ Compute N once from the taxa count (search.c, in the is_ref block) and derive th
 
 Already correct (the pattern): refmap `--max-occ` `<0 = auto = #taxa`.
 
+> **Update, December 2026.** #4 and #5 are fixed: PS4G events keep every gamete (no 256 cap), and the lift
+> builder locates every copy of an anchor k-mer. #5 had not been retired: it is the anchor locate of `lift` itself,
+> and with more than 64 assemblies it dropped anchors (88-assembly maize, 112-assembly cassava). `pairing.c`'s
+> rescue median (first 64 projections) and `--ed-max-loc` (64) were fixed at the same time.
+> `run_integration.sh` section 22 is the synthetic 100- and 300-assembly check asked for below.
+
 ## Impact by graph
 - **NAM (N=27):** #1 was catastrophic — B97 leaf RNAseq placement 1.9%→40% (3') /
   1.2%→61% (full-length), source-recovery 67%→96% / 83%→99% after the fix. #2/#5

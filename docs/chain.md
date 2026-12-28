@@ -25,8 +25,9 @@ reference lacks has no reference-hitting SMEM and is dropped. Given a `lift` map
 those reads are instead placed at the nearest reference **breakpoint**:
 
 ```sh
-ropebwt3 lift --ref-prefix=B73 -t 20 -o pan.lift pan.fmd B73_renamed.fa
-ropebwt3 chain --ref-prefix=B73 --lift pan.lift -l 31 -t 20 pan.fmd reads.fq
+# the same lift refmap uses (-k 50 -s 200, not the lift defaults; see lift.md)
+ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 20 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+ropebwt3 chain --ref-prefix=B73 --lift pan.k50_s200.lift -l 31 -t 20 pan.fmd reads.fq
 ```
 
 This adds a fifth column naming the row class, when the row is emitted with the
@@ -61,7 +62,7 @@ ambiguity by construction, since it never emits a coarse, prefix-only row.
 `.layout.tsv` sidecars, so downstream readers consume it unchanged:
 
 ```sh
-ropebwt3 chain --ref-prefix=B73 --lift pan.lift --lift-local-win=20000 -t 20 \
+ropebwt3 chain --ref-prefix=B73 --lift pan.k50_s200.lift --lift-local-win=20000 -t 20 \
   --insertion-rows=ordinary --ps4g=reads.ps4g \
   --npy=reads.npy --anchor-dist-npy --anchor-dist-thresh=2000 \
   pan.fmd reads.fq > reads.tsv
@@ -121,7 +122,7 @@ after the `pav:` rows' 5th column. The insert size is estimated from pairs whose
 single-segment reference chains, or set with `--pe-isize`.
 
 ```sh
-ropebwt3 chain --ref-prefix=B73 --lift=pan.lift --paired --support=best --ps4g=pe.ps4g \
+ropebwt3 chain --ref-prefix=B73 --lift=pan.k50_s200.lift --paired --support=best --ps4g=pe.ps4g \
   pan.fmd R1.fq R2.fq > pe.chain.tsv
 ```
 

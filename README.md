@@ -29,9 +29,13 @@ make          # needs gcc and zlib; "make omp=0" if the compiler has no OpenMP (
               # x86-64 and ARM (Apple silicon, aarch64 Linux) both build; on ARM, ksw2 goes through sse2neon
 make test     # optional: unit and end-to-end tests
 
-# a tiny pangenome (B73 as reference + other genomes), built and queried end to end
+# a tiny pangenome (B73 as reference + other genomes), built and queried end to end:
+# index, lift, extract, asmqc-idx --gvcf, refmap --ps4g/--npy, chain, hapdiv (output: docs/examples/run.out)
 sh docs/examples/run.sh
 ```
+
+[docs/tour.md](docs/tour.md) walks through that run step by step: build one index, then get sequence, variant
+calls and read placements out of it, with the real-data command for each step.
 
 Contigs must be named `<Assembly>_<contig>` (for example `B73_chr1`, `Oh43_chr1`): the text before the first `_` is
 the assembly, so assembly names cannot contain `_`. The reference is selected by name prefix (`--ref-prefix=B73`).
@@ -58,6 +62,9 @@ ropebwt3 isa pan.fmd
 - **Build and extend** (`build`, `ssa`, `.len.gz`, adding assemblies with `build -i`, `merge`, `check_index.sh`,
   measured times: about 3 min per cassava assembly and 12-15 min per maize assembly on 16-30 threads):
   [docs/build.md](docs/build.md).
+- **Always give `lift` `-k 50 -s 200`.** Its defaults (`-k 100 -s 2000`) build a 10 times sparser lift, kept
+  only to reproduce the original benchmark; refmap, chain and GRITS expect `-k 50 -s 200`, and the file does not
+  record which was used.
 - **The lift** (what an anchor is, `-k 50 -s 200` for read placement, every option, run times):
   [docs/lift.md](docs/lift.md); how it is built internally: [docs/lift-second-ssa.md](docs/lift-second-ssa.md).
 - An assembly cannot be removed from an index. Screen candidates first with `asmqc-fa` (section 2).
@@ -74,6 +81,7 @@ ropebwt3 isa pan.fmd
 ```sh
 ropebwt3 extract pan.fmd Oh43_chr1:1000000-1008000                                   # Oh43's own coordinates
 ropebwt3 extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
+mkdir -p gvcf                                                                        # --gvcf DIR must exist
 ropebwt3 asmqc-fa -t 16 --chains batch.chains.tsv --gvcf gvcf/ B73.fa lineA.fa lineB.fa > batch.qc.tsv
 ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv
 python3 scripts/asmqc_summary.py --qc batch.qc.tsv --chains batch.chains.tsv --out-tsv batch.summary.tsv
@@ -131,7 +139,7 @@ that old scripts can be migrated.
 
 This fork keeps every command of the original ropebwt3 (`build`, `merge`, `ssa`, `plain2fmd`, `mem`, `sw`,
 `hapdiv`, `suffix`, `kount`, `get`, `stat`, `fa2line`, `fa2kmer`, `version`). The text below is Heng Li's original
-README (upstream commit `5afa1e5`), reproduced unchanged except for headings and two notes marked **Fork note**.
+README (upstream commit `5afa1e5`), reproduced unchanged except for headings and three notes marked **Fork note**.
 Every option of these commands is listed in [docs/original-commands.md](docs/original-commands.md), which also
 describes the fork's paired-end mode for `mem` and `sw` (`--paired`).
 
@@ -367,6 +375,12 @@ Ropebwt3 is described in
 ## <a name="limit"></a>Limitations
 
 * Ropebwt3 is slow on the "locate" operation.
+
+> **Fork note.** In this fork, `refmap` and `mem`/`chain -p` locate all copies of a match together (the copies are
+> walked jointly through the BWT, `rb3_ssa_multi_set_batch`) and place identical reads once per batch, which cut
+> `refmap`'s CPU time 2-8 times on maize, grape and Tripsacum data ([docs/refmap-speed.md](docs/refmap-speed.md)).
+> Locating is still the largest share of `refmap`'s run time (55-70%); a denser suffix array (`ssa -s 6`) trades
+> memory for more speed.
 
 [grlbwt]: https://github.com/ddiazdom/grlBWT
 [movi]: https://github.com/mohsenzakeri/Movi

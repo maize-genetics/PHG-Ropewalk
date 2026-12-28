@@ -13,6 +13,7 @@ The calls have been compared with AnchorWave (below) but are not a validated rep
 ## Calls from FASTA
 
 ```sh
+mkdir -p gvcf   # the --gvcf directory must exist
 ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
 for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done   # htslib is not linked in
 ```
@@ -23,6 +24,7 @@ The reference is read once per run; assemblies are processed one after another. 
 ## Calls from an index (`asmqc-idx`)
 
 ```sh
+mkdir -p gvcf
 ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd > qc.tsv                    # every assembly
 ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt pan.fmd > qc.tsv   # a list
 ropebwt3 asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv           # named ones

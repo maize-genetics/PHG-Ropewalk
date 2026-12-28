@@ -1418,6 +1418,13 @@ for N in 100 300; do
 		"$(awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$M.ed.tsv")" "0 $((N + 1)) . 0"
 done
 
+# --- docs: the end-to-end example and its captured output stay in sync ---
+# docs/examples/run.sh writes its files next to its inputs (git-ignored); docs/examples/run.out is its output.
+(cd .. && sh docs/examples/run.sh 2>/dev/null) > "$TMP/run.out"
+check_eq "docs/examples/run.sh exits 0" "$?" "0"
+check_eq "docs/examples/run.sh output == docs/examples/run.out (regenerate: sh docs/examples/run.sh > docs/examples/run.out)" \
+	"$(diff "$TMP/run.out" "$DIR/run.out" >/dev/null && echo same || diff "$TMP/run.out" "$DIR/run.out" | head -5)" "same"
+
 # --- memory safety, if valgrind is available ---
 if command -v valgrind >/dev/null 2>&1; then
 	valgrind --error-exitcode=99 --leak-check=full -q \

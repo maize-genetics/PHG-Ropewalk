@@ -34,8 +34,12 @@ These are the same kinds of numbers PHGv2 computes from an AnchorWave alignment
 - **To rank assemblies by divergence** (SNP and indel load) when AnchorWave would be too slow for the
   number of candidates.
 
-It is **not** a replacement for AnchorWave when you need the alignment itself (gVCF / MAF) for
-downstream work.
+It writes its own SNP/indel calls as gVCF (`--gvcf`, see [variant-calls.md](variant-calls.md)), and
+`asmqc-idx` does the same straight from an index. Those calls have been compared with AnchorWave but are **not a
+validated replacement** for it: asmqc reports about 0.72 times AnchorWave's SNPs, the difference being almost all
+TE-rich sequence that it calls deleted where AnchorWave aligns it to a nearby copy
+([asmqc.md](asmqc.md#agreement-with-anchorwave)). It writes no MAF. Use AnchorWave when you need the base-level
+alignment itself, or calls that must agree with an AnchorWave-based PHG.
 
 ## How it works, in one picture
 
@@ -173,6 +177,7 @@ syntenic chain aligns is either inside a reference block or in a variant record;
 no record (missing, as in a gVCF), so "equal to the reference" and "unknown" stay distinct.
 
 ```sh
+mkdir -p gvcf   # the --gvcf directory must exist
 # from FASTA
 ropebwt3 asmqc-fa -t 16 --gvcf gvcf/ B73.fa lineA.fa lineB.fa > qc.tsv
 # from a pangenome index: no FASTA; all assemblies, or a subset (names = taxon prefixes in the index)
