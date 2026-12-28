@@ -151,17 +151,21 @@ One tab-separated line per read, no header (unless `--no-tsv`):
 | 10 | span | cR − cL (0 = a clean insertion point) |
 | 11 | insSize | implied inserted size in the carriers |
 
-Extra trailing columns, in the order the options add them: `--report-occ` (the pangenome-wide FM-index occurrence
-count, a copy-number signal), `--paired` (pair class), `--err-stats` (events, reference span, filter reason; plus
-`match_frac` in edit mode), `--err-cigar` (extended CIGAR), `--filter-stats` (core_len, n_proj, n_chr_agree,
-spread, n_ref_hits, a_proj, a_agree, filter reason).
+Extra trailing columns, always in this order whatever the order of the options on the command line: `--kmer`
+(deprecated: tiles, agreeing k-mers, runner-up, MAPQ), `--report-occ` (the FM-index occurrence count, a
+copy-number signal), `--err-stats` (events, reference span, filter reason; plus `match_frac` in edit mode),
+`--err-cigar` (extended CIGAR), `--filter-stats` (core_len, n_proj, n_chr_agree, spread, n_ref_hits, a_proj,
+a_agree, filter reason), and last `--paired` (pair class).
 
 **Microhomology.** With real sequence the inserted bases often share a few bases with the flanks, so `cL` and
 `cR` can differ by a few bp. That reflects real breakpoint ambiguity, not an error.
 
 **`--report-occ` (copy number).** The extra column is the exact number of places the read's sequence occurs in the
 whole pangenome (reference plus every assembly), before any `--max-occ` or carrier cap. It is the same FM-index
-interval size that drives the `MULTI` cutoff. It is pangenome-wide, not per genome: a locus conserved in many
+interval size that drives the `MULTI` cutoff. It counts **the sequence that was placed**: the whole read if it
+occurs end to end somewhere, otherwise its longest exact core (step 1 of [How a read is placed](#how-a-read-is-placed)).
+So a read with a sequencing error can report a nonzero count although the full read occurs nowhere, and the count
+is then that of the core. It is pangenome-wide, not per genome: a locus conserved in many
 founders reports a larger count. A single-copy locus present in one assembly reports 1, and an inverted or
 palindromic repeat reports more, which is real signal. For `MULTI` rows it is the count that caused the rejection;
 in `--kmer` mode it is always 0.
@@ -266,8 +270,12 @@ appended to both mates' rows:
   `--pe-drop-disc` filters discordant pairs instead of keeping them as two events. The PS4G/npy layout is unchanged.
 - **`-p` has no effect on `refmap`; `--max-locate` [256] sets how many copies are located.** It only matters when
   `--max-occ` lets through reads with more copies than that (`--max-occ=0`, the default, or a large value). With
-  `--max-occ=-1`, every read with more copies is MULTI first and `--max-locate` changes nothing (on simulated maize
-  pairs, `--max-locate=1024` gave output byte-identical to 256).
+  `--max-occ=-1` (= the number of assemblies) every read with more copies than there are assemblies is MULTI
+  first, so `--max-locate` changes nothing **as long as the index has at most 256 assemblies** (on simulated maize
+  pairs, `--max-locate=1024` gave output byte-identical to 256). With more assemblies
+  than `--max-locate`, a read can pass `--max-occ=-1` and still have copies left unlocated (300 assemblies, a read
+  in 280 of them: 256 located), and its founder set is then incomplete; raise `--max-locate` to at least the number
+  of assemblies. refmap warns when `--max-locate` has no effect.
 
 ```sh
 ropebwt3 refmap --ref-prefix=B73 --lift=pan.k50_s200.lift --max-occ=-1 --paired --ps4g=pe.ps4g --npy=pe.npy \
