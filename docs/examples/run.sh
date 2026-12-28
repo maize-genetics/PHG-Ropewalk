@@ -24,8 +24,9 @@ awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)}
 # The lift (every assembly -> reference). The toy needs a small k and stride; on real genomes use
 # -k 50 -s 200 (NOT the defaults -k 100 -s 2000; docs/lift.md) and give the reference FASTA only.
 $RB lift --ref-prefix=B73 -k 31 -s 10 -o "$DIR/pangenome.lift" "$IDX" "$DIR/pangenome.fa" 2>/dev/null
-# Extraction entry points (optional; makes extract and asmqc-idx start faster).
-$RB isa -b 6 -o "$IDX.isa" "$IDX" 2>/dev/null
+# The position lookup for extract (a sampled inverse suffix array, .isa; optional: without it extract and
+# asmqc-idx rebuild it in memory at the start of every run).
+$RB build-extract-index -b 6 -o "$IDX.isa" "$IDX" 2>/dev/null
 
 # ---- 2. sequence out of the index (no FASTA needed) ------------------------------------------------
 echo "# extract: Oh43_chr1 [290,320) in Oh43's own coordinates (0-based, half-open), and its reverse complement"

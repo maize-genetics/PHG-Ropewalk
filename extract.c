@@ -1,5 +1,5 @@
 /* extract.c -- `ropebwt3 extract`: coordinate-based sequence extraction from an FMD
- * via the sampled inverse suffix array (isa.c), optionally after projecting a
+ * via the sampled inverse suffix array (isa.c, `build-extract-index`), optionally after projecting a
  * reference interval into a target assembly with the refmap liftover (lift.c).
  *
  * Coordinates are 0-based, half-open [start,end) on the named sequence's FORWARD
@@ -721,8 +721,9 @@ static int usage_extract(FILE *fp, const ext_opt_t *o)
 	fprintf(fp, "                 one header line allowed, '#' lines skipped\n");
 	fprintf(fp, "  --clamp        clip intervals to [0,contig length) instead of rejecting them\n");
 	fprintf(fp, "Index:\n");
-	fprintf(fp, "  -I FILE        entry points from `phg-ropewalk isa` [<idx.fmd>.isa; if absent, derived\n");
-	fprintf(fp, "                 in memory from <idx.fmd>.ssa]\n");
+	fprintf(fp, "  -I, --extract-index=FILE\n");
+	fprintf(fp, "                 position lookup from `phg-ropewalk build-extract-index` [<idx.fmd>.isa; if\n");
+	fprintf(fp, "                 absent, rebuilt in memory from <idx.fmd>.ssa on every run]\n");
 	fprintf(fp, "  -M             load the FMD via mmap\n");
 	fprintf(fp, "  -t INT         number of threads [%d]\n", o->n_threads);
 	fprintf(fp, "Projection (reference interval -> founder assembly, the refmap liftover):\n");
@@ -786,6 +787,7 @@ int main_extract(int argc, char *argv[])
 		{ "snap-margin",      ko_required_argument, 418 },
 		{ "max-span-excess",  ko_required_argument, 419 },
 		{ "max-span-ratio",   ko_required_argument, 420 },
+		{ "extract-index",    ko_required_argument, 'I' }, // long form of -I
 		{ 0, 0, 0 }
 	};
 
@@ -874,25 +876,37 @@ int main_extract(int argc, char *argv[])
 		if (rb3_verbose >= 3) fprintf(stderr, "[M::%s] loaded the FM-index in %.3f sec\n", __func__, rb3_realtime() - t0);
 		// entry points
 		t_load = rb3_realtime();
-		if (opt.isa_fn) ctx.isa = rb3_isa_restore(opt.isa_fn);
-		else {
+		if (opt.isa_fn) {
+			ctx.isa = rb3_isa_restore(opt.isa_fn);
+			if (ctx.isa == 0) {
+				fprintf(stderr, "ERROR: failed to read the position lookup '%s' given with -I/--extract-index (missing, truncated, or not written by `phg-ropewalk build-extract-index`)\n", opt.isa_fn);
+				ret = 1; goto end_extract;
+			}
+		} else {
 			FILE *fp;
 			strcat(strcpy(buf, argv[o.ind]), ".isa");
 			if ((fp = fopen(buf, "rb")) != 0) {
 				fclose(fp);
 				ctx.isa = rb3_isa_restore(buf);
+				if (ctx.isa == 0) {
+					fprintf(stderr, "ERROR: failed to read the position lookup '%s' (truncated or not a .isa file); rebuild it with `phg-ropewalk build-extract-index %s`\n", buf, argv[o.ind]);
+					ret = 1; goto end_extract;
+				}
 			} else {
+				if (rb3_verbose >= 3)
+					fprintf(stderr, "[M::%s] no '%s': rebuilding the position lookup in memory from the .ssa, which repeats on every run; "
+							"`phg-ropewalk build-extract-index %s` writes it once (or pass --extract-index FILE)\n", __func__, buf, argv[o.ind]);
 				strcat(strcpy(buf, argv[o.ind]), ".ssa");
-				if (rb3_verbose >= 3) fprintf(stderr, "[M::%s] no .isa; deriving entry points from '%s' in memory\n", __func__, buf);
 				ctx.isa = rb3_isa_from_ssa_file(buf, ctx.sid->n_seq, ctx.sid->len, 12, RB3_ISA_FWD);
+				if (ctx.isa == 0) {
+					fprintf(stderr, "ERROR: no '%s.isa', and the position lookup could not be rebuilt from '%s' (missing, truncated, or not matching .len.gz); "
+							"make the .ssa with `phg-ropewalk ssa`, then run `phg-ropewalk build-extract-index %s`\n", argv[o.ind], buf, argv[o.ind]);
+					ret = 1; goto end_extract;
+				}
 			}
 		}
-		if (ctx.isa == 0) {
-			fprintf(stderr, "ERROR: failed to load/derive the entry points (.isa, or .ssa to derive it from)\n");
-			ret = 1; goto end_extract;
-		}
 		if (rb3_isa_check_fmi(ctx.isa, &ctx.f) < 0) {
-			fprintf(stderr, "ERROR: the entry points were not built from this index's .ssa\n");
+			fprintf(stderr, "ERROR: the position lookup (.isa) was not built from this index's .ssa; rebuild it with `phg-ropewalk build-extract-index %s`\n", argv[o.ind]);
 			ret = 1; goto end_extract;
 		}
 		for (k = 0; k < ctx.sid->n_seq; ++k)

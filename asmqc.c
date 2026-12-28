@@ -2404,7 +2404,7 @@ int main_asmqc_fa(int argc, char *argv[])
  *
  * Every sequence of the reference (names "<ref-prefix>_*") and of each selected assembly ("<taxon>_*",
  * taxon = name up to the first '_') is extracted from the FMD through the sampled inverse suffix array
- * (`ropebwt3 isa`, or derived from the .ssa), in parallel 1-Mb chunks, into the same in-memory form
+ * (`phg-ropewalk build-extract-index`, or derived from the .ssa), in parallel 1-Mb chunks, into the same in-memory form
  * asmqc-fa reads from FASTA; the rest (anchors, chains, alignment, --gvcf / --chains / --variants and the
  * QC table) is asmqc-fa's code, so the output is the same as asmqc-fa on the FASTAs the index was built
  * from (verified byte-identical on real lines). */
@@ -2474,10 +2474,11 @@ int main_asmqc_idx(int argc, char *argv[])
 	double t0 = rb3_realtime();
 	static ko_longopt_t lopts[64];
 
-	{ // asmqc's long options plus --isa / --lines / --no-mmap
+	{ // asmqc's long options plus --extract-index (old name --isa, kept as an alias) / --lines / --no-mmap
 		int32_t n = 0;
 		while (qc_long_options[n].name) lopts[n] = qc_long_options[n], ++n;
-		lopts[n].name = "isa", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401;
+		lopts[n].name = "extract-index", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401;
+		lopts[n].name = "isa", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 401; // undocumented alias
 		lopts[n].name = "lines", lopts[n].has_arg = ko_required_argument, lopts[n++].val = 402;
 		lopts[n].name = "no-mmap", lopts[n].has_arg = ko_no_argument, lopts[n++].val = 403;
 		lopts[n].name = 0;
@@ -2494,14 +2495,14 @@ int main_asmqc_idx(int argc, char *argv[])
 	if (argc - o.ind < 1 || ref_prefix == 0) {
 		fprintf(stderr, "Usage: phg-ropewalk asmqc-idx --ref-prefix=STR [options] <idx.fmd> [taxon ...]\n");
 		fprintf(stderr, "asmqc-fa (pairwise QC, --gvcf variant calls) for assemblies inside a phg-ropewalk index, no FASTA needed.\n");
-		fprintf(stderr, "Sequences are extracted from the FMD with <idx.fmd>.len.gz and the entry points (.isa, else derived\n");
+		fprintf(stderr, "Sequences are extracted from the FMD with <idx.fmd>.len.gz and the position lookup (.isa, else derived\n");
 		fprintf(stderr, "from <idx.fmd>.ssa). Taxon = sequence name up to the first '_'. Without taxa or --lines: every\n");
 		fprintf(stderr, "taxon except the reference, in index order. Output is identical to asmqc-fa on the FASTAs the\n");
 		fprintf(stderr, "index was built from. gVCFs are plain text: compress with `bgzip -@4 X.g.vcf && bcftools index X.g.vcf.gz`.\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  --ref-prefix STR  reference taxon (sequences named STR_*; no '_' in STR), e.g. B73 [required]\n");
 		fprintf(stderr, "  --lines FILE      taxa to call, one per line\n");
-		fprintf(stderr, "  --isa FILE        entry points [<idx.fmd>.isa, else derived from <idx.fmd>.ssa]\n");
+		fprintf(stderr, "  --extract-index FILE\n                    position lookup from build-extract-index [<idx.fmd>.isa, else derived from <idx.fmd>.ssa]\n");
 		fprintf(stderr, "  --no-mmap         read the FMD into memory instead of mmap\n");
 		qc_opt_usage(&opt, n_threads);
 		fprintf(stderr, "Memory: the FMD (mmap, shared between processes) + one assembly and the reference (~8-10 GB for maize).\n");
@@ -2519,14 +2520,16 @@ int main_asmqc_idx(int argc, char *argv[])
 	rb3_fmi_restore(&f, argv[o.ind], use_mmap);
 	if (f.e == 0 && f.r == 0) { fprintf(stderr, "ERROR: failed to load the FM-index '%s'\n", argv[o.ind]); return 1; }
 	if (f.acc[1] != sid->n_seq * 2) { fprintf(stderr, "ERROR: the index has %ld strings but .len.gz lists %ld sequences\n", (long)f.acc[1], (long)sid->n_seq); return 1; }
-	if (isa_fn) isa = rb3_isa_restore(isa_fn);
-	else {
+	if (isa_fn) {
+		isa = rb3_isa_restore(isa_fn);
+		if (isa == 0) { fprintf(stderr, "ERROR: failed to read the position lookup '%s' given with --extract-index (missing, truncated, or not written by `phg-ropewalk build-extract-index`)\n", isa_fn); return 1; }
+	} else {
 		FILE *fp;
 		strcat(strcpy(buf, argv[o.ind]), ".isa");
 		if ((fp = fopen(buf, "rb")) != 0) { fclose(fp); isa = rb3_isa_restore(buf); }
 		else isa = rb3_isa_from_ssa_file(strcat(strcpy(buf, argv[o.ind]), ".ssa"), sid->n_seq, sid->len, 12, RB3_ISA_FWD);
 	}
-	if (isa == 0 || rb3_isa_check_fmi(isa, &f) < 0) { fprintf(stderr, "ERROR: no usable entry points (.isa/.ssa) for this index\n"); return 1; }
+	if (isa == 0 || rb3_isa_check_fmi(isa, &f) < 0) { fprintf(stderr, "ERROR: no usable position lookup (.isa, or .ssa to derive it) for this index; `phg-ropewalk build-extract-index %s` writes the .isa (or pass --extract-index FILE)\n", argv[o.ind]); return 1; }
 	fprintf(stderr, "[M::%s::%.1f] index loaded: %ld sequences\n", __func__, rb3_realtime() - t0, (long)sid->n_seq);
 	// taxa in index order
 	for (i = 0; i < sid->n_seq; ++i) {

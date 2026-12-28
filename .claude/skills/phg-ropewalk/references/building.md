@@ -17,7 +17,7 @@ The binary is `./phg-ropewalk`. Set `PHG_ROPEWALK=/path/to/PHG-Ropewalk/phg-rope
 based on (builds from before the rename print only the upstream number); it does not identify the features. Check the command list and option lists instead:
 
 ```sh
-phg-ropewalk 2>&1 | grep -E '^ +(refmap|lift|asmqc|asmqc-fa|isa|extract) '   # the fork's commands
+phg-ropewalk 2>&1 | grep -E '^ +(refmap|lift|asmqc|asmqc-fa|build-extract-index|extract)( |$)'   # the fork's commands
 phg-ropewalk refmap 2>&1 | grep -E -- '--lift-chain-interp|--err-noclip'    # options used by GRITS
 phg-ropewalk extract 2>&1 | grep -- '--lift-k'                              # projection through a lift
 ```
@@ -33,10 +33,10 @@ Full documentation in the repository: `docs/build.md` (build, extend, check, eve
 |---|---|---|
 | `X.fmr` | dynamic BWT; assemblies can be added to it | `phg-ropewalk build -bo` |
 | `X.fmd` | static BWT used for searching (faster to load, can be memory-mapped with `-M`) | `phg-ropewalk build -i X.fmr -do X.fmd` |
-| `X.fmd.ssa` | sampled suffix array: turns matches into positions | `phg-ropewalk ssa -s 8` |
+| `X.fmd.ssa` | turns a match into a position (sampled suffix array) | `phg-ropewalk ssa -s 8` |
 | `X.fmd.len.gz` | contig names and lengths, tab-separated, gzipped, **in the order the assemblies were added** | a script (awk or `seqtk comp`) |
 | `X.k50_s200.lift` | anchors from every assembly to the reference: lets `refmap`, `asmqc` and `extract --lift` translate positions | `phg-ropewalk lift --ref-prefix=REF -k 50 -s 200` |
-| `X.fmd.isa` (optional) | entry points for fast `extract` | `phg-ropewalk isa X.fmd` |
+| `X.fmd.isa` (optional) | position lookup for fast `extract` (sampled inverse suffix array) | `phg-ropewalk build-extract-index X.fmd` |
 
 Each contig is stored on both strands (so the BWT holds 2 sequences per contig).
 

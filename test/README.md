@@ -32,7 +32,7 @@ on a failure. For an AddressSanitizer build: `make clean && make asan=1 test`.
 (at least the target, a prefix of the input, an early stop; the exact overshoot depends on scheduling
 and is not checked); 5 `--lift`, `chain`, PAV anchoring; 6 `chain --anchor-dist-npy`; 7-10 chain
 (contigs, `--support=best`, SA-sampling independence, `--dup-count`); 11-14 `--paired` for refmap, mem,
-chain, sw; 15 `isa` + `extract` (incl. `--lift`, a simulated pangenome when numpy is available);
+chain, sw; 15 `build-extract-index` (and its old name `isa`) + `extract` (incl. `--lift`, a simulated pangenome when numpy is available);
 16 error-profile / span filters and edit mode; 17 `--ed-stats` / `--ed-hist`; 18 read filters and the
 GRITS flag set; 19 locate paths (sorted hits, `--original-hit-order`, `--filter-early`, `--no-tsv`);
 20 index loading with `-t` (regular file, process substitution, truncated file); 21 more than 256

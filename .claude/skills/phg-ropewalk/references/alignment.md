@@ -113,7 +113,7 @@ translate to the reference (that is what refmap is for).
 The index holds every assembly, so the FASTA files are not needed to get sequence back.
 
 ```sh
-phg-ropewalk isa pan.fmd          # once: writes pan.fmd.isa (needs .ssa and .len.gz); seconds
+phg-ropewalk build-extract-index pan.fmd   # once: writes pan.fmd.isa (needs .ssa and .len.gz); seconds
 # by an assembly's own coordinates: 0-based, end not included; ":-" = reverse complement
 phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
 phg-ropewalk extract -t 4 -f queries.tsv pan.fmd > out.fa     # TSV: qid contig start end [strand]
@@ -125,7 +125,10 @@ phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --pro
 
 - `CONTIG:START-END` here equals `samtools faidx CONTIG:START+1-END`. Contig names are the full index names
   (as in `.len.gz`). Output is FASTA in upper case ACGTN.
-- Without `.isa`, `extract` rebuilds the entry points in memory each run (slower start).
+- `build-extract-index` builds the position lookup `extract` needs (a sampled inverse suffix array, `.isa`; the
+  old name `isa` still works). Without the `.isa`, `extract` gives the same output but rebuilds the lookup in
+  memory at the start of every run (about 21 s for an 88-assembly maize index, 9-15 s for 112 cassava assemblies)
+  and writes nothing; with a read-only index folder, write it elsewhere with `-o FILE` and pass `-I FILE` (long form `--extract-index FILE`).
 - Bad queries are reported on stderr and skipped, with exit status 1; failed lift translations are reported but
   do not change the exit status. With `--lift` the header says where the piece came from.
 - `--lift-k` must be the `-k` the lift was built with (default 100); it only matters for inverted regions.

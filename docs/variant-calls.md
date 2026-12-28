@@ -30,7 +30,7 @@ phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ --lines lines.txt pan
 phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv           # named ones
 ```
 
-- **Needs** `pan.fmd`, `pan.fmd.len.gz` and extraction entry points: `pan.fmd.isa` (`phg-ropewalk isa`), `--isa FILE`,
+- **Needs** `pan.fmd`, `pan.fmd.len.gz` and the position lookup for extraction: `pan.fmd.isa` (`phg-ropewalk build-extract-index`), `--extract-index FILE`,
   or else they are derived from `pan.fmd.ssa` at start-up. It does **not** use the lift.
 - Each selected assembly and the reference are read out of the index into memory and passed to exactly the
   `asmqc-fa` code, so the QC table, chains, variants and gVCFs are the same as `asmqc-fa` on the FASTAs the index
@@ -71,7 +71,7 @@ defaults (from `phg-ropewalk asmqc-fa` and `phg-ropewalk asmqc-idx` with no argu
 |---|---|
 | `--ref-prefix STR` | (`asmqc-idx`) reference taxon (sequences named `STR_*`; no `_` in STR) [required] |
 | `--lines FILE` | (`asmqc-idx`) taxa to call, one per line [every taxon except the reference] |
-| `--isa FILE` | (`asmqc-idx`) entry points [`<idx.fmd>.isa`, else derived from `<idx.fmd>.ssa`] |
+| `--extract-index FILE` | (`asmqc-idx`) position lookup from `build-extract-index` [`<idx.fmd>.isa`, else derived from `<idx.fmd>.ssa`] |
 | `--no-mmap` | (`asmqc-idx`) read the FMD into memory instead of mmap |
 | `--ref-name STR` | (`asmqc-fa`) reference taxon name; `_` becomes `-` [from the file name] |
 | `-k INT` | anchor k-mer length [100] |

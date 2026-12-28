@@ -62,7 +62,7 @@ flank `B`, 600 bp) and six carriers (`Mo17_chr1`, `CML247_chr1`, `Ki3_chr1`, `Oh
 
 The truth: the insertion sits at the `A`|`B` junction, reference coordinate 300, and is 500 bp long.
 
-**What the script runs** for `refmap` (it also runs `isa`, `extract`, `asmqc-idx`, `chain` and `hapdiv`; see [tour.md](tour.md)):
+**What the script runs** for `refmap` (it also runs `build-extract-index`, `extract`, `asmqc-idx`, `chain` and `hapdiv`; see [tour.md](tour.md)):
 
 ```sh
 phg-ropewalk build -d -o docs/examples/pangenome.fmd docs/examples/pangenome.fa         # 1. BWT

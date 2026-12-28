@@ -1,4 +1,4 @@
-# Reading sequence out of an index: `isa` and `extract`
+# Reading sequence out of an index: `build-extract-index` and `extract`
 
 `phg-ropewalk extract` returns the sequence of any stretch of any genome in the index, read straight from the index,
 so the FASTA files are not needed. You can ask in two ways:
@@ -8,6 +8,11 @@ so the FASTA files are not needed. You can ask in two ways:
    B73 `chr1:1,000,000-1,008,000`". `extract` translates the reference interval into Oh43 with the same lift file
    that `refmap` uses, then returns Oh43's sequence.
 
+`extract` needs a position lookup to jump straight to a place in a genome. `phg-ropewalk build-extract-index`
+builds it once per index (a sampled inverse suffix array, file `pan.fmd.isa`); see
+[Why the position lookup](#why-the-position-lookup) for what happens without it. The command was called `isa`
+before; `phg-ropewalk isa` still works and does exactly the same.
+
 The exact coordinate rules, how entry points are chosen, how ends are snapped, every `--project-only` code and the
 full measurements are in [extract/DETAILS.md](extract/DETAILS.md).
 
@@ -15,7 +20,7 @@ full measurements are in [extract/DETAILS.md](extract/DETAILS.md).
 
 ```sh
 # once per index: needs pan.fmd.ssa and pan.fmd.len.gz; writes pan.fmd.isa
-phg-ropewalk isa pan.fmd
+phg-ropewalk build-extract-index pan.fmd
 
 # 1. by the genome's own coordinates (':-' = reverse complement)
 phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000 Mo17_chr3:5000-5100:-
@@ -27,12 +32,20 @@ phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=
 phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --project-only -f ref.tsv pan.fmd > proj.tsv
 ```
 
-## Why `isa`
+## Why the position lookup
 
 The index can only be read backwards from fixed starting points. Without them, getting a piece from the middle of
-a chromosome means walking from the chromosome's end (about a minute for maize). `phg-ropewalk isa` records a starting
-point about every 4 kb, so `extract` only walks a few kb. Without the `.isa` file, `extract` (and `asmqc-idx`)
-rebuild the same table in memory each run, from the `.ssa`.
+a chromosome means walking from the chromosome's end (about a minute for maize). `phg-ropewalk build-extract-index`
+records a starting point about every 4 kb, so `extract` only walks a few kb.
+
+**Without the `.isa` file** `extract` still works and gives the same output: it does not fail, and it does not
+write any file. It rebuilds the same lookup in memory from the `.ssa` at the start of every run, and says so on
+stderr (naming `build-extract-index`). Measured with `extract -M` on one 100 bp piece, this adds about 21 s to
+every run on an 88-assembly maize index and 9-15 s on a 112-assembly cassava index, where loading the `.isa` takes
+0.6 s and 0.3 s; peak memory is about the same either way. `asmqc-idx` does the same. With neither `.isa` nor
+`.ssa`, `extract` stops with an error that names `ssa` and `build-extract-index`. If the lookup has another name,
+or lives in a folder of your own because the index folder is read-only (`build-extract-index -o FILE` writes it
+anywhere), pass it with `-I FILE`, long form `--extract-index FILE`.
 
 ## Inputs and outputs
 
@@ -82,9 +95,9 @@ contig end instead of rejecting it. Failed translations (below) are reported but
 
 ## Options
 
-From `phg-ropewalk isa` and `phg-ropewalk extract` with no arguments.
+From `phg-ropewalk build-extract-index` and `phg-ropewalk extract` with no arguments.
 
-### `isa`
+### `build-extract-index`
 
 | Option | Meaning [default] |
 |---|---|
@@ -98,7 +111,7 @@ From `phg-ropewalk isa` and `phg-ropewalk extract` with no arguments.
 |---|---|
 | `-f FILE` | queries from a TSV (`-` = stdin), see above |
 | `--clamp` | clip intervals to the contig instead of rejecting them |
-| `-I FILE` | entry points from `phg-ropewalk isa` [`<idx.fmd>.isa`; if absent, derived in memory from `<idx.fmd>.ssa`] |
+| `-I FILE`, `--extract-index=FILE` | position lookup from `phg-ropewalk build-extract-index` [`<idx.fmd>.isa`; if absent, rebuilt in memory from `<idx.fmd>.ssa` on every run] |
 | `-M` | load the FMD via mmap |
 | `-t INT` | threads [1] |
 | `--lift=FILE` | `phg-ropewalk lift` map; queries are then reference intervals |
@@ -129,7 +142,7 @@ From [extract/DETAILS.md](extract/DETAILS.md):
 - **Speed.** 1,000 random 8 kb pieces across all 25 assemblies of a maize index: 6.5 s on one thread, 1.5 s with
   `-t 4`, plus 1.6 s to load the FMD (5.0 GB memory; `-M` memory-maps it). Translated from the reference with
   snapping: 47.0 s on one thread, 12.5 s with `-t 4`.
-- **`isa` run time.** 7 s for a 112-assembly cassava index (0.24 GB file), 18 s for an 88-assembly maize index
+- **`build-extract-index` run time.** 7 s for a 112-assembly cassava index (0.24 GB file), 18 s for an 88-assembly maize index
   (0.58 GB), one thread, from the build logs ([build.md](build.md#measured-run-times-memory-and-disk)).
 
 ## Upstream `get`

@@ -35,7 +35,7 @@ sel=()
 if [ -n "$LIST" ]; then sel=(--lines "$LIST");
 elif [ "${1:-all}" != "all" ]; then sel=("$@"); fi
 args=(--ref-prefix="$REF" -t "$T" --gvcf "$OUT/gvcf" --chains "$OUT/chains/all.chains.tsv")
-[ -n "$ISA" ] && args+=(--isa "$ISA")
+[ -n "$ISA" ] && args+=(--extract-index "$ISA")
 if [ ${#sel[@]} -gt 0 ] && [ "${sel[0]}" = "--lines" ]; then
   timev "$RB" asmqc-idx "${args[@]}" --lines "$LIST" "$IDX" > "$OUT/qc.tsv" 2> "$OUT/logs/asmqc-idx.log"
 else

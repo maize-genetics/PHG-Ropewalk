@@ -1,4 +1,4 @@
-# `extract` and `isa`: technical details
+# `extract` and `build-extract-index`: technical details
 
 [extract.md](../extract.md) explains how to use `extract`. This page keeps the full technical description: exact coordinate rules, how entry points
 are chosen, how the B73-to-founder projection and end snapping work, the extra `--project-only`
@@ -23,24 +23,24 @@ header with ` clamped` (an interval that is empty after clipping is still an err
 sequence unless `-w INT`. With `--lift` the header is `>qid CONTIG:START-END:STRAND
 ref=REF:START-END`.
 
-**Entry points (`phg-ropewalk isa`).** `phg-ropewalk ssa -s S` keeps the suffix-array value
+**Entry points (`phg-ropewalk build-extract-index`).** `phg-ropewalk ssa -s S` keeps the suffix-array value
 of every BWT row with `(row - #sequences) % 2^S == 0`, i.e. it samples by *row*,
 which lands on effectively random text positions (mean spacing 2^S, geometric
 gaps). Inverting these (row -> sequence, offset) pairs gives exactly the entry
-points needed, so no new pass over the BWT is made: `isa` streams the `.ssa`
+points needed, so no new pass over the BWT is made: `build-extract-index` streams the `.ssa`
 array, keeps per sequence the sample with the smallest offset in each 2^b-base
 bucket (`-b`, default 12 = 4 kb), and adds one exact entry per sequence for free,
 its end: row `sid` is the sentinel row that ends BWT string `sid` (what `get sid`
 walks from). Extraction binary-searches the first entry at offset >= end and
 LF-walks `entry - start` steps. On the 25-founder maize index (55.2 Gbp forward,
-3.4 GB `.ssa`, S=8), `isa -b 12` takes 6 s and 0.32 GB RAM and writes 13.5 M
+3.4 GB `.ssa`, S=8), `build-extract-index -b 12` takes 6 s and 0.32 GB RAM and writes 13.5 M
 entries (162 MB); `-b 10` 7 s, 1.25 GB, 52.9 M entries (636 MB). `extract` loads
 the `.isa` in 0.05 s; without one it derives the same entries from the `.ssa` in
-memory (6 s per run), so `isa` is worth running once per index.
+memory (6 s per run), so `build-extract-index` is worth running once per index.
 
 **Strands.** `build` stores sequence j of `.len.gz` (FASTA order) as BWT string 2j
 (forward) and 2j+1 (reverse complement); `phg-ropewalk get` numbers by BWT string.
-`isa` samples forward strings only (`-2` adds the reverse ones, which `extract`
+`build-extract-index` samples forward strings only (`-2` adds the reverse ones, which `extract`
 never needs): a `-` query is the forward interval, reverse-complemented.
 
 **Projection (`--lift`).** Queries are then *reference* intervals (`--ref-prefix`
