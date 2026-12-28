@@ -80,7 +80,7 @@ source FASTA too, so the next rebuild is right. If the swapped line is the refer
 
 ```sh
 cp X.fmd.len.gz X.fmd.len.gz.orig
-zcat X.fmd.len.gz.orig | awk -F'\t' -v OFS='\t' -v a=Line_chr1 -v b=Line_chr2 \
+gzip -cd X.fmd.len.gz.orig | awk -F'\t' -v OFS='\t' -v a=Line_chr1 -v b=Line_chr2 \
   '$1==a{$1=b; print; next} $1==b{$1=a; print; next} {print}' | gzip > X.fmd.len.gz
 ```
 

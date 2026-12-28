@@ -24,6 +24,9 @@ ropebwt3 extract 2>&1 | grep -- '--lift-k'                              # projec
 
 A missing command or option means the checkout is older than the feature: update it and rebuild.
 
+Full documentation in the repository: `docs/build.md` (build, extend, check, every option, measured times) and
+`docs/lift.md`.
+
 ## What an index is
 
 | File | What it is | Made by |
@@ -117,7 +120,7 @@ the reference piece must come back `EXACT` at its own position. That test loads 
 size of `.fmd` + `.ssa`); `SMOKE=0` skips it.
 
 Manual equivalents: `ropebwt3 stat -M X.fmd` (sequences, symbols, base counts);
-`zcat X.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in order).
+`gzip -cd X.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in order).
 
 ## Add assemblies later: `scripts/add_assembly.sh`
 
