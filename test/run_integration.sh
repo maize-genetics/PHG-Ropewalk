@@ -1365,6 +1365,11 @@ head -c 2000 "$IDX" > "$TMP/trunc.fmd" # a truncated BWT: the parallel readers r
 "$RB" mem -t4 "$TMP/trunc.fmd" "$DIR/queries.fa" > /dev/null 2>"$TMP/load_trunc.log"
 check_eq "truncated index with -t4: exit 1 with an error, not a crash" \
 	"$?/$(grep -c 'failed to read the BWT' "$TMP/load_trunc.log")" "1/1"
+mkdir -p "$TMP/trssa" # a truncated .ssa with -t4: the parallel read fails, the loader reports it
+cp "$IDX" "$TMP/trssa/x.fmd"; cp "$IDX.len.gz" "$TMP/trssa/x.fmd.len.gz"; head -c $(( $(wc -c < "$IDX.ssa") / 2 )) "$IDX.ssa" > "$TMP/trssa/x.fmd.ssa"
+"$RB" refmap --ref-prefix=B73 --walk -t4 "$TMP/trssa/x.fmd" "$DIR/queries.fa" > /dev/null 2>"$TMP/load_trssa.log"
+check_eq "truncated .ssa with -t4: exit 1, 'failed to load sampled suffix array'" \
+	"$?/$(grep -c 'failed to load sampled suffix array' "$TMP/load_trssa.log")" "1/1"
 
 # --- 21. more than 256 located hits (--max-locate > 256): one PS4G event keeps every assembly ---
 # 100 assemblies, each with 3 copies of a 150 bp unit, plus one reference copy: 301 hits. Hits are
@@ -1417,6 +1422,16 @@ for N in 100 300; do
 	check_eq "$N assemblies: --ed-stats finds q_ref in every assembly (best 0, n_best $((N + 1)), no flag L)" \
 		"$(awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$M.ed.tsv")" "0 $((N + 1)) . 0"
 done
+ed_q_ref() { awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$1"; }
+M="$TMP/many100"
+# the whole read occurs more than --ed-max-occ times: located in one go, up to --ed-max-loc (auto 202) copies
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_rep.tsv" --ed-max-occ=50 -t2 "$M.fmd" "$M.q.fa" > /dev/null 2>&1
+check_eq "100 assemblies, --ed-max-occ=50: repeat path locates all 101 copies (flag R, none NA)" "$(ed_q_ref "$M.ed_rep.tsv")" "0 101 R 0"
+# an explicit --ed-max-loc is used as given
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_10.tsv" --ed-max-loc=10 -t2 "$M.fmd" "$M.q.fa" > /dev/null 2>&1
+check_eq "100 assemblies, --ed-max-loc=10: 10 copies located, flag L, 91 NA" "$(ed_q_ref "$M.ed_10.tsv")" "0 10 L 91"
+"$RB" refmap --ref-prefix=REF --lift="$M.lift" --ed-stats="$M.ed_0.tsv" --ed-max-loc=0 "$M.fmd" "$M.q.fa" > /dev/null 2>"$M.ed_0.log"
+check_eq "--ed-max-loc=0 is rejected (exit 1, error)" "$?/$(grep -c 'ed-max-loc must be >= 1' "$M.ed_0.log")" "1/1"
 
 # --- docs: the end-to-end example and its captured output stay in sync ---
 # docs/examples/run.sh writes its files next to its inputs (git-ignored); docs/examples/run.out is its output.
@@ -1498,6 +1513,19 @@ if command -v valgrind >/dev/null 2>&1; then
 	RB3_LOCATE_CHECK=1 valgrind --error-exitcode=99 --leak-check=full -q \
 		"$RB" refmap --ref-prefix=B73 --lift="$TMP/pe.lift" $PROMF --original-hit-order -K 2000 -t2 "$TMP/pe.fmd" "$TMP/loc_dup.fa" > /dev/null 2>"$TMP/valgrind_replay.log"
 	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on the default locate (replay, dedup) with RB3_LOCATE_CHECK=1"; cat "$TMP/valgrind_replay.log" >&2; fi
+	# the scale fixtures: lift (heap path for > 64 copies), PS4G events of > 256 gametes, --ed-stats auto
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" lift --ref-prefix=REF -k 31 -s 50 -t2 -o "$TMP/vg_many300.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" > /dev/null 2>"$TMP/valgrind_lift300.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on lift (300 assemblies)"; cat "$TMP/valgrind_lift300.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" refmap --ref-prefix=REF --lift="$TMP/many300.lift" --max-locate=1000 --ps4g="$TMP/vg_many300.ps4g" --npy="$TMP/vg_many300.npy" \
+		--anchor-dist-npy --ed-stats="$TMP/vg_many300.ed.tsv" -t2 "$TMP/many300.fmd" "$TMP/many300.q.fa" > /dev/null 2>"$TMP/valgrind_many300.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on refmap (300 assemblies)"; cat "$TMP/valgrind_many300.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q \
+		"$RB" refmap --ref-prefix=REF --walk --max-locate=1000 --ps4g="$TMP/vg_many.ps4g" -t2 "$TMP/many.fmd" "$TMP/many_q.fa" > /dev/null 2>"$TMP/valgrind_many301.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks on refmap with 301 hits"; cat "$TMP/valgrind_many301.log" >&2; fi
+	valgrind --error-exitcode=99 --leak-check=full -q "$RB" mem -t4 <(cat "$IDX") "$DIR/queries.fa" > /dev/null 2>"$TMP/valgrind_pipe.log"
+	if [ $? -eq 0 ]; then pass; else fail "valgrind reported errors or leaks loading an index from a pipe with -t4"; cat "$TMP/valgrind_pipe.log" >&2; fi
 else
 	echo "SKIP: valgrind not installed; skipping the memory-safety pass" >&2
 fi
