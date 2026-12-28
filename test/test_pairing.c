@@ -175,6 +175,22 @@ static int same(const int32_t *a, int32_t na, const int32_t *b, int32_t nb)
 	return na == nb && memcmp(a, b, na * sizeof(int32_t)) == 0;
 }
 
+// More than 64 projections near the anchor: the rescue position is the median of ALL of them. It
+// used to be the median of the first 64 (in index order), so assemblies late in the index did not count.
+static void test_resolve_many_proj(void)
+{
+	rb3_pe_mate_t m[2];
+	rb3_pe_res_t r;
+	int64_t prs[100], ppos[100];
+	int i;
+	for (i = 0; i < 100; ++i) prs[i] = 3, ppos[i] = i < 40? 100100 : 100500; // 40 assemblies at +100, 60 at +500
+	m[0] = mate(2, 3, 100000), m[1] = mate(1, 3, 180000);
+	m[1].n_proj = 100, m[1].proj_rsid = prs, m[1].proj_pos = ppos;
+	rb3_pe_resolve(m, 1000, 0, &r);
+	CHECK(r.cls == RB3_PE_RESC && r.rescued == 1 && r.resc_support == 100, "resolve: 100 near projections -> RESC, support 100");
+	CHECK(r.resc_pos == 100500, "resolve: rescue position = median of all 100 projections (100500), not of the first 64 (100100)");
+}
+
 static void test_near_gametes(void)
 {
 	// mate b: 5 projections (founders 4,2,4,7,1). Near (contig 3, 100000 +- 1000): idx 1 (2), 2 (4), 3 (7, edge).
@@ -323,6 +339,7 @@ int main(void)
 	test_names();
 	test_isize();
 	test_resolve();
+	test_resolve_many_proj();
 	test_event_gametes();
 	test_near_gametes();
 	test_concordant_hits();
