@@ -98,6 +98,22 @@ static void test_acc_dedup(void)
 	rb3_ps4g_acc_destroy(acc);
 }
 
+// More than 256 entries, many of them repeats (one entry per located hit, in sorted-hit order: every
+// copy of the first assembly before the next). All distinct gametes must survive: deduplicate first,
+// then cap. Capping the raw list at 256 kept only the assemblies listed first (gametes 0..85 here).
+static void test_acc_dedup_before_cap(void)
+{
+	rb3_ps4g_acc_t *acc = rb3_ps4g_acc_init(100);
+	int32_t g[300], i, ok = 1;
+	for (i = 0; i < 300; ++i) g[i] = i / 3; // 100 gametes, 3 hits each, in order
+	rb3_ps4g_acc_add(acc, 0, 0, g, 300);
+	CHECK(acc->n_ev == 1 && acc->ev_glen[0] == 100, "acc_add: 300 hits on 100 gametes -> all 100 kept (dedup before the 256 cap)");
+	for (i = 0; i < 100 && acc->ev_glen[0] == 100; ++i)
+		if (acc->garena[acc->ev_goff[0] + i] != i) ok = 0;
+	CHECK(ok, "acc_add: the 100 gametes are 0..99, sorted");
+	rb3_ps4g_acc_destroy(acc);
+}
+
 /*******************************************
  * full finalize round-trip: PS4G + npy    *
  *******************************************/
@@ -317,6 +333,7 @@ int main(int argc, char *argv[])
 	free_sid(sid);
 
 	test_acc_dedup();
+	test_acc_dedup_before_cap();
 	test_finalize(outdir);
 	test_bed_contig_resolution(outdir);
 
