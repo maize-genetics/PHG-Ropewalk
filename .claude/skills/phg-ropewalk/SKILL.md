@@ -10,7 +10,7 @@ genome assemblies in one compressed FM-index and adds, on top of the original se
 `lift` (a map from every assembly to one reference), `refmap` (place reads on the reference, even reads
 that only exist in other assemblies), `asmqc-fa` / `asmqc` (fast assembly-vs-reference QC), `asmqc-fa --gvcf` / `asmqc-idx` (variant calls per
 assembly, from FASTA or from an index), and
-`isa` / `extract` (read sequence back out of the index by coordinate).
+`build-extract-index` / `extract` (read sequence back out of the index by coordinate).
 
 ```
 assembly FASTAs ──asmqc-fa──▶ pass list ──build_index.sh──▶ index.fmd + .ssa + .len.gz + lift ──refmap──▶ per-read table, PS4G, npy
@@ -41,7 +41,7 @@ assembly FASTAs ──asmqc-fa──▶ pass list ──build_index.sh──▶ 
 | Add assemblies to an index | `scripts/add_assembly.sh OLD_PREFIX NEW_PREFIX REF_NAME KEYFILE THREADS` | `references/building.md` |
 | Check an index | `scripts/check_index.sh INDEX.fmd REF_NAME [LIFT]` | `references/building.md` |
 | Align reads (GRITS or otherwise) | `phg-ropewalk refmap --ref-prefix=REF --max-occ=-1 --lift=LIFT ...` (add `--no-tsv` when only the npy/PS4G is used) | `references/alignment.md` |
-| Get sequence out of an index | `phg-ropewalk isa INDEX.fmd` once, then `phg-ropewalk extract ...` | `references/alignment.md` |
+| Get sequence out of an index | `phg-ropewalk build-extract-index INDEX.fmd` once, then `phg-ropewalk extract ...` | `references/alignment.md` |
 | Something failed or looks wrong | | `references/troubleshooting.md` |
 
 Script paths above are relative to this skill's directory (`.claude/skills/phg-ropewalk/`);
@@ -80,7 +80,7 @@ times and memory from the logs, and when something fails, quote the error line a
 - `references/variant-calls.md`: SNP and indel calls per assembly (`asmqc-fa --gvcf`, `asmqc-idx`), the SNP-run
   screen, naming rules, cost, and how far to trust the results.
 - `references/alignment.md`: `refmap` outputs and statuses, PS4G and npy files, GRITS, `chain`, `mem`/`sw`,
-  and `isa`/`extract`/`get`.
+  and `build-extract-index`/`extract`/`get`.
 - `references/troubleshooting.md`: failures seen in practice and how to fix them.
 
 The repository's `README.md` and `docs/` (index: `docs/README.md`) are the primary documentation; if this skill and the binary's own

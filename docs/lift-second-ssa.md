@@ -63,7 +63,7 @@ table, parallel in spirit to how `.ssa` is a per-row sampled table.
 ## On-disk format (`rb3_lift_dump`)
 
 ```
-"LIFT\1"                      magic
+char   magic[5]               the letters LIFT, then one byte: format version 1
 int64  n_seq                  number of sequences
 int64  n_pt                   number of liftover points
 int64  off[n_seq+1]           CSR offsets per carrier sequence

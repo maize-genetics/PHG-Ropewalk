@@ -47,7 +47,8 @@ static int usage(FILE *fp)
 	fprintf(fp, "    asmqc      quick assembly-vs-reference QC from a liftover map\n");
 	fprintf(fp, "    asmqc-fa   pairwise assembly-vs-reference QC straight from FASTA\n");
 	fprintf(fp, "    asmqc-idx  asmqc-fa (QC, --gvcf variant calls) for the assemblies inside an index, no FASTA\n");
-	fprintf(fp, "    isa        derive extraction entry points (sampled inverse SA) from the .ssa\n");
+	fprintf(fp, "    build-extract-index\n");
+	fprintf(fp, "               build the position lookup that extract needs (sampled inverse SA, .isa)\n");
 	fprintf(fp, "  Miscellaneous:\n");
 	fprintf(fp, "    get        retrieve the i-th sequence from BWT\n");
 	fprintf(fp, "    extract    extract sequence by coordinate (optionally projected from a reference)\n");
@@ -80,7 +81,8 @@ int main(int argc, char *argv[])
 	else if (strcmp(argv[1], "stat") == 0) ret = main_stat(argc-1, argv+1);
 	else if (strcmp(argv[1], "suffix") == 0) ret = main_suffix(argc-1, argv+1);
 	else if (strcmp(argv[1], "get") == 0) ret = main_get(argc-1, argv+1);
-	else if (strcmp(argv[1], "isa") == 0) ret = main_isa(argc-1, argv+1);
+	else if (strcmp(argv[1], "build-extract-index") == 0) ret = main_isa(argc-1, argv+1);
+	else if (strcmp(argv[1], "isa") == 0) ret = main_isa(argc-1, argv+1); // old name, kept as an undocumented alias
 	else if (strcmp(argv[1], "extract") == 0) ret = main_extract(argc-1, argv+1);
 	else if (strcmp(argv[1], "kount") == 0) ret = main_kount(argc-1, argv+1);
 	else if (strcmp(argv[1], "fa2line") == 0) ret = main_fa2line(argc-1, argv+1);

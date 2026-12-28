@@ -642,7 +642,7 @@ int main(int argc, char *argv[])
 		rb3_isa_t *both = rb3_isa_from_ssa(sa, N_SEQ, seq_len, shifts[si], RB3_ISA_FWD | RB3_ISA_REV);
 		rb3_isa_t *fwd = rb3_isa_from_ssa(sa, N_SEQ, seq_len, shifts[si], RB3_ISA_FWD);
 		snprintf(tag, sizeof tag, "shift %d both strands", shifts[si]);
-		CHECK(both != 0 && fwd != 0, "isa: built from the in-memory SSA");
+		CHECK(both != 0 && fwd != 0, "position lookup (isa): built from the in-memory SSA");
 		CHECK(rb3_isa_check_fmi(both, &f) == 0, "isa: validates against its FMD");
 		test_entries_walk(&f, sa, both, tag);
 		test_entry_density(both, shifts[si]);

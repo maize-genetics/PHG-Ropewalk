@@ -88,12 +88,12 @@ best over all founders. `--ed-hist` writes summary distributions (best founder, 
 founder) that help choose a filter cutoff. It is slow on every read, so use `--ed-frac=0.1` to measure a 10%
 sample; the distributions come out the same.
 
-## 6. Pulling sequence out by coordinate (`extract`, `isa`)
+## 6. Pulling sequence out by coordinate (`extract`, `build-extract-index`)
 
 **What it does.** It reads a stretch of any genome straight from the index, without the FASTA. Ask for a B73
 interval and a founder (`--lift --to=FOUNDER`), and it translates both ends into that founder, nudges each end onto
-the exact matching base, and returns the founder's sequence. Pieces cut at the same point join exactly. `isa`
-builds the small start-point table it needs, once per index. GRITS uses this to rebuild imputed sequence for its
+the exact matching base, and returns the founder's sequence. Pieces cut at the same point join exactly.
+`build-extract-index` builds the small position lookup it needs, once per index. GRITS uses this to rebuild imputed sequence for its
 gene-level accuracy check.
 
 ## 7. `chain` improvements (RNA-seq)
@@ -106,7 +106,7 @@ you collapse identical reads first and keep their counts.
 
 ```sh
 phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o idx.k50s200.lift idx.fmd B73.fa  # once per index
-phg-ropewalk isa idx.fmd                                                                   # once per index (for extract)
+phg-ropewalk build-extract-index idx.fmd                                                   # once per index (for extract)
 
 phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=idx.k50s200.lift -t 16 \
   --anchor-dist-npy --anchor-dist-thresh=2000 --ps4g=out.ps4g --npy=out.npy \
@@ -144,6 +144,6 @@ held-out hybrids 11.2% → 7.9%).
 | Edit filter (counts) | `docs/err-profile/PLAN.md` |
 | Edit filter (no-clip, match fraction, CIGAR) | `docs/edit-match-frac/PLAN.md` |
 | Edit-distance statistics | `docs/ed-stats/PLAN.md` |
-| Extract and isa | [extract.md](extract.md) |
+| Extract and its position lookup | [extract.md](extract.md) |
 | Everything, as flags | [refmap.md](refmap.md#grits) (the GRITS set) and [refmap.md](refmap.md#all-options) (every option) |
 | Speed | [refmap-speed.md](refmap-speed.md) |

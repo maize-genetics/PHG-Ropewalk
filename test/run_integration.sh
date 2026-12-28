@@ -767,7 +767,7 @@ check_eq "sw --paired: DISC lines identical to single-end apart from the tag" \
 pe_err "sw --paired without -p" "sw --paired needs -p INT" sw --paired "$PIDX" "$PE/r1.fa" "$PE/r2.fa"
 pe_err "sw --paired with --all-e2e" "cannot be combined with --all-e2e" sw --paired -p 64 --all-e2e "$PIDX" "$PE/r1.fa" "$PE/r2.fa"
 
-# --- 15. isa + extract: coordinate-based sequence extraction ---
+# --- 15. build-extract-index + extract: coordinate-based sequence extraction ---
 # Truth for the tiny fixture comes straight from the FASTA (awk substr), so these checks
 # need no python. Coordinates are 0-based half-open; ':-' is the reverse complement.
 fa_seq() { # fa_seq <fasta> <name> -> the whole sequence on one line
@@ -782,10 +782,20 @@ fa_rec() { # fa_rec <fasta-out> <qid> -> the record's sequence joined onto one l
 }
 FA="$DIR/pangenome.fa"
 
-"$RB" isa -b 3 "$IDX" 2>"$TMP/isa.log"
-check_eq "isa exits 0" "$?" "0"
-check_eq "isa writes <idx>.isa by default" "$([ -s "$IDX.isa" ] && echo yes || echo no)" "yes"
-"$RB" isa 2>/dev/null; check_eq "isa without an index prints usage and exits 1" "$?" "1"
+"$RB" build-extract-index -b 3 "$IDX" 2>"$TMP/isa.log"
+check_eq "build-extract-index exits 0" "$?" "0"
+check_eq "build-extract-index writes <idx>.isa by default" "$([ -s "$IDX.isa" ] && echo yes || echo no)" "yes"
+"$RB" build-extract-index 2>/dev/null; check_eq "build-extract-index without an index prints usage and exits 1" "$?" "1"
+check_eq "build-extract-index is listed in the command list" "$("$RB" 2>&1 | grep -c '^    build-extract-index')" "1"
+check_eq "the old name isa is not listed in the command list" "$("$RB" 2>&1 | grep -c '^ *isa ')" "0"
+# the old name `isa` is kept as an alias: same exit status, usage and output file, byte for byte
+"$RB" isa -b 3 -o "$TMP/alias.isa" "$IDX" 2>/dev/null
+check_eq "isa (old name, alias) exits 0" "$?" "0"
+check_eq "isa alias writes a file identical to build-extract-index" "$(cmp -s "$IDX.isa" "$TMP/alias.isa" && echo same)" "same"
+"$RB" isa -b 5 -2 -o "$TMP/alias2.isa" "$IDX" 2>/dev/null; "$RB" build-extract-index -b 5 -2 -o "$TMP/new2.isa" "$IDX" 2>/dev/null
+check_eq "isa alias identical with -b 5 -2 as well" "$(cmp -s "$TMP/new2.isa" "$TMP/alias2.isa" && echo same)" "same"
+"$RB" isa 2>"$TMP/isa_alias_usage.log"; check_eq "isa alias without an index exits 1" "$?" "1"
+check_eq "isa alias prints the same usage" "$("$RB" build-extract-index 2>&1 | cmp -s - "$TMP/isa_alias_usage.log" && echo same)" "same"
 
 REGS="B73_chr1:0-1 B73_chr1:599-600 B73_chr1:0-600 Oh43_chr1:100-1100 Oh43_chr1:1099-1100 Mo17_chr1:250-260:- Tx303_chr1:1099-1100:- Ki3_chr1:0-1100:- CML247_chr1:290-310:+ B97_chr1:512-777"
 "$RB" extract "$IDX" $REGS > "$TMP/ext.fa" 2>"$TMP/ext.log"
@@ -845,12 +855,20 @@ check_eq "extract: random queries equal the FASTA (first 60 checked)" "$nbad" "0
 check_eq "extract -w 7: no sequence line longer than 7" "$(awk '!/^>/ && length($0)>7' "$TMP/randw.fa" | wc -l | tr -d ' ')" "0"
 check_eq "extract -w 7: same records once unwrapped" "$(awk '/^>/{if(s)print s; print; s=""; next}{s=s $0} END{print s}' "$TMP/randw.fa" | md5sum)" "$(md5sum < "$TMP/rand1.fa")"
 mv "$IDX.isa" "$TMP/moved.isa"
-"$RB" extract -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_lazy.fa" 2>/dev/null
+"$RB" extract -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_lazy.fa" 2>"$TMP/rand_lazy.log"
 check_eq "extract: no .isa -> entry points derived from the .ssa in memory, same output" "$(cmp -s "$TMP/rand1.fa" "$TMP/rand_lazy.fa" && echo same)" "same"
+check_eq "extract: no .isa -> stderr names build-extract-index" "$(grep -c 'phg-ropewalk build-extract-index' "$TMP/rand_lazy.log")" "1"
+check_eq "extract: no .isa -> no file written next to the index" "$([ -e "$IDX.isa" ] && echo written || echo none)" "none"
+mv "$IDX.ssa" "$TMP/moved.ssa"
+"$RB" extract "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_nossa.log"
+check_eq "extract: no .isa and no .ssa -> exit 1" "$?" "1"
+check_eq "extract: no .isa and no .ssa -> error names build-extract-index" "$(grep -c 'ERROR:.*build-extract-index' "$TMP/ext_nossa.log")" "1"
+mv "$TMP/moved.ssa" "$IDX.ssa"
 "$RB" extract -I "$TMP/moved.isa" -f "$TMP/rand.tsv" "$IDX" > "$TMP/rand_I.fa" 2>/dev/null
 check_eq "extract -I FILE: same output" "$(cmp -s "$TMP/rand1.fa" "$TMP/rand_I.fa" && echo same)" "same"
-"$RB" extract -I /nonexistent.isa "$IDX" B73_chr1:0-5 > /dev/null 2>&1
+"$RB" extract -I /nonexistent.isa "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_noI.log"
 check_eq "extract -I missing file -> exit 1" "$?" "1"
+check_eq "extract -I missing file -> error names the file" "$(grep -c "ERROR:.*'/nonexistent.isa'" "$TMP/ext_noI.log")" "1"
 mv "$TMP/moved.isa" "$IDX.isa"
 check_eq "get is unchanged: sequence 0 is B73_chr1" "$("$RB" get "$IDX" 0 2>/dev/null | tail -1)" "$(fa_seq "$FA" B73_chr1)"
 check_eq "get is unchanged: sequence 1 is its reverse complement" "$("$RB" get "$IDX" 1 2>/dev/null | tail -1)" "$(fa_seq "$FA" B73_chr1 | rev | tr ACGT TGCA)"
@@ -892,7 +910,7 @@ fa_seq "$TMP/inv.fa" B73_chr1 | rev | tr ACGT TGCA | awk '{print ">Inv_chr1"; pr
 "$RB" build -d -o "$TMP/inv.fmd" "$TMP/inv.fa" 2>/dev/null && "$RB" ssa -s4 -o "$TMP/inv.fmd.ssa" "$TMP/inv.fmd" 2>/dev/null
 awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$TMP/inv.fa" | gzip > "$TMP/inv.fmd.len.gz"
 "$RB" lift --ref-prefix=B73 -k 31 -s 50 -o "$TMP/inv.lift" "$TMP/inv.fmd" "$TMP/inv.fa" 2>/dev/null
-"$RB" isa -b 4 "$TMP/inv.fmd" 2>/dev/null
+"$RB" build-extract-index -b 4 "$TMP/inv.fmd" 2>/dev/null
 printf 'qid\tref_contig\tref_start\tref_end\tassembly\nfwd\tB73_chr1\t1000\t1500\tFwd\ninv\tB73_chr1\t1000\t1500\tInv\nsplit\tB73_chr1\t1000\t2000\tSpl\nfar\tB73_chr1\t1000\t1500\tFar\n' > "$TMP/inv_q.tsv"
 "$RB" extract --lift="$TMP/inv.lift" --lift-k 31 --ref-prefix=B73 --project-only -f "$TMP/inv_q.tsv" "$TMP/inv.fmd" > "$TMP/inv_proj.tsv" 2>"$TMP/inv_proj.log"
 check_eq "extract --project-only: projection failures do not set the exit status" "$?" "0"
@@ -929,7 +947,7 @@ awk 'BEGIN{srand(5); s=""; for(i=0;i<100000;i++) s=s substr("ACGT",int(rand()*4)
 "$RB" build -d -o "$TMP/span.fmd" "$TMP/span.fa" 2>/dev/null && "$RB" ssa -s4 -o "$TMP/span.fmd.ssa" "$TMP/span.fmd" 2>/dev/null
 awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$TMP/span.fa" | gzip > "$TMP/span.fmd.len.gz"
 "$RB" lift --ref-prefix=B73 -k 31 -s 50 -o "$TMP/span.lift" "$TMP/span.fmd" "$TMP/span.fa" 2>/dev/null
-"$RB" isa -b 6 "$TMP/span.fmd" 2>/dev/null
+"$RB" build-extract-index -b 6 "$TMP/span.fmd" 2>/dev/null
 span() { # span <extra options...> -> "status-or-interval" for the two Ins queries and the Clp one
 	"$RB" extract --lift="$TMP/span.lift" --lift-k 31 --ref-prefix=B73 --project-only "$@" \
 		-f "$TMP/span_q.tsv" "$TMP/span.fmd" 2>/dev/null | awk -F'\t' 'NR>1{printf "%s=%s ", $1, ($10 ~ /^ok/? $6":"$7"-"$8":"$10 : $10)}'
@@ -970,7 +988,7 @@ BEGIN{srand(11); r=rnd(20000);
 "$RB" build -d -o "$TMP/junc.fmd" "$TMP/junc.fa" 2>/dev/null && "$RB" ssa -s4 -o "$TMP/junc.fmd.ssa" "$TMP/junc.fmd" 2>/dev/null
 awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$TMP/junc.fa" | gzip > "$TMP/junc.fmd.len.gz"
 "$RB" lift --ref-prefix=B73 -k 31 -s 50 -o "$TMP/junc.lift" "$TMP/junc.fmd" "$TMP/junc.fa" 2>/dev/null
-"$RB" isa -b 6 "$TMP/junc.fmd" 2>/dev/null
+"$RB" build-extract-index -b 6 "$TMP/junc.fmd" 2>/dev/null
 { printf 'qid\tref_contig\tref_start\tref_end\tassembly\n'
   for A in Del Ins Rep Div Inv; do for m in 10000 9000 12000 9010 11990 9990; do
 	printf '%s|%s|L\tB73_chr1\t5000\t%s\t%s\n%s|%s|R\tB73_chr1\t%s\t16000\t%s\n' $A $m $m $A $A $m $m $A; done; done; } > "$TMP/junc_q.tsv"
@@ -1008,7 +1026,7 @@ if [ -n "$NPY_PY" ]; then
 	check_eq "simulated fixture generated" "$?" "0"
 	"$RB" build -d -o "$SIM/p.fmd" "$SIM/pangenome.fa" 2>/dev/null && "$RB" ssa -s4 -o "$SIM/p.fmd.ssa" "$SIM/p.fmd" 2>/dev/null
 	awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$SIM/pangenome.fa" | gzip > "$SIM/p.fmd.len.gz"
-	"$RB" isa -b 6 "$SIM/p.fmd" 2>/dev/null
+	"$RB" build-extract-index -b 6 "$SIM/p.fmd" 2>/dev/null
 	"$RB" lift --ref-prefix=B73 -s 200 -o "$SIM/p.lift" "$SIM/p.fmd" "$SIM/B73.fa" 2>/dev/null
 	"$RB" extract -f "$SIM/direct_queries.tsv" "$SIM/p.fmd" > "$SIM/direct.fa" 2>/dev/null
 	check_eq "sim: extract exits 0 on the direct queries (incl. edge cases)" "$?" "0"

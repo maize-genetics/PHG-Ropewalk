@@ -1,7 +1,10 @@
 # Building a pangenome index: `build`, `ssa`, `.len.gz`, `merge`, `check_index.sh`
 
 This page covers making the index that every other command reads, adding genomes to it later, and checking
-it. The lift file, which most of the added commands also need, has its own page: [lift.md](lift.md).
+it. For scale: 88 maize genome assemblies (196.0 Gb in total, 2.2 Gb on average) compress 18.5-fold to a 10.6 GB
+BWT file, and another 17.1 GB of support files allow fast access to the pangenome
+([measured sizes](#measured-run-times-memory-and-disk)). The lift file, which most of the added commands also need,
+has its own page: [lift.md](lift.md).
 
 ## What an index is
 
@@ -12,10 +15,10 @@ two builds.
 |---|---|---|---|
 | `pan.fmr` | dynamic BWT: genomes can be added to it | `build -bo` | `build -i` (adding genomes) |
 | `pan.fmd` | static BWT used for searching (faster to load; can be memory-mapped with `-M`) | `build -do`, or `build -i pan.fmr -do` | every search command |
-| `pan.fmd.ssa` | sampled suffix array: turns a match into a position | `ssa` | anything that reports positions: `refmap`, `chain`, `lift`, `isa`, `extract`, `asmqc-idx`, `sw` PAF, `mem -p` |
+| `pan.fmd.ssa` | turns a match into a position (a sampled suffix array) | `ssa` | anything that reports positions: `refmap`, `chain`, `lift`, `build-extract-index`, `extract`, `asmqc-idx`, `sw` PAF, `mem -p` |
 | `pan.fmd.len.gz` | contig names and lengths, tab-separated, gzipped, **in the order the genomes were added** | a one-line script (below) | the same commands as `.ssa` |
 | `pan.k50_s200.lift` | anchors from every assembly to the reference | `lift` ([lift.md](lift.md)) | `refmap`, `chain --lift`, `asmqc`, `extract --lift` |
-| `pan.fmd.isa` (optional) | entry points for reading sequence out of the index | `isa` ([extract.md](extract.md)) | `extract`, `asmqc-idx` (both rebuild it in memory if absent) |
+| `pan.fmd.isa` (optional) | position lookup that lets `extract` jump to any position of any genome (a sampled inverse suffix array) | `build-extract-index` ([extract.md](extract.md); old name `isa`) | `extract`, `asmqc-idx` (both rebuild it in memory at the start of every run if absent) |
 
 Each contig is stored on both strands, so contig *i* (0-based, in `.len.gz` order) is sequence 2*i* in the BWT
 and its reverse complement is 2*i*+1.
@@ -50,12 +53,12 @@ phg-ropewalk build -i pan.fmr -do pan.fmd
 cat B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
 #    (no seqtk: awk '/^>/{if(n!="")print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)}END{print n"\t"l}')
 
-# 4. sampled suffix array (one position per 2^8 = 256 bases)
+# 4. position samples that turn a match into a position (a sampled suffix array; one per 2^8 = 256 bases)
 phg-ropewalk ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
 
-# 5. lift (see lift.md) and, optionally, extraction entry points (see extract.md)
+# 5. lift (see lift.md) and, optionally, the position lookup for extract (see extract.md)
 phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
-phg-ropewalk isa pan.fmd
+phg-ropewalk build-extract-index pan.fmd
 ```
 
 One `build` over all FASTAs and one-at-a-time additions give the same index (checked on test data by the
@@ -157,27 +160,35 @@ differ; time scales roughly with genome size.
 
 | Index | Step | Threads | Wall time | Peak memory |
 |---|---|---|---|---|
-| maize, 88 assemblies (~2.1-2.4 Gb each) | add one assembly (`build -i ... -bo`), genomes 63-88 | 30 | 12-15 min each | 64.6 GB (peak of the whole adding run) |
+| maize, 88 assemblies (2.11-2.51 Gb each, 196.0 Gb in total) | add one assembly (`build -i ... -bo`), genomes 63-88 | 30 | 12-15 min each | 64.6 GB (peak of the whole adding run) |
 | | `.fmr` to `.fmd` | 1 | ~1 min | |
 | | `ssa -s 8` | 30 | 1 h 55 min | 23 GB |
 | | `lift -k 50 -s 200` | 16 | 7 min 46 s | 31 GB |
-| | `isa` | 1 | 18 s | |
+| | `build-extract-index` | 1 | 18 s | |
 | cassava, 112 assemblies (79.5 Gb in total) | add one assembly | 16 | 3 min 01 s mean (2:23-3:26), flat from the 2nd to the 112th | 17.3 GB (whole adding run) |
 | | `.fmr` to `.fmd` | 1 | 14 s | 5.3 GB |
 | | `ssa -s 8` | 32 | 44 min | 7.7 GB |
 | | `lift -k 50 -s 200` | 32 | 1 min 23 s | 10.6 GB |
-| | `isa` | 1 | 7 s | 0.45 GB |
+| | `build-extract-index` | 1 | 7 s | 0.45 GB |
 | | whole build including checks | | 6 h 29 min | |
 | maize, 6 NAM founders (13.25 GB FASTA), one `build -d -t20 -p20 -m60G` | `build` | 20 | 50 min 53 s | 42.5 GiB |
 | | `ssa -s 8` | 20 | 14 min 43 s | 3.6 GiB |
 
 Disk:
 
-| Index | `.fmd` | `.fmd.ssa` | `k50_s200.lift` | `.isa` | `.fmr` |
-|---|---|---|---|---|---|
-| maize, 88 assemblies | 10.6 GB | 12.2 GB | 4.3 GB | 0.58 GB | |
-| cassava, 112 assemblies | 3.07 GB | 4.97 GB | 1.67 GB | 0.24 GB | 2.81 GB |
-| maize, 6 NAM founders | 2.63 GB | 0.82 GB | | | |
+| Index | Bases (one strand) | `.fmd` | Fold | `.fmd.ssa` | `k50_s200.lift` | `.isa` | `.fmd.len.gz` | Support files | `.fmr` |
+|---|---|---|---|---|---|---|---|---|---|
+| maize, 88 assemblies | 195.97 Gb (2.23 Gb mean) | 10.62 GB | 18.5 | 12.25 GB | 4.30 GB | 0.58 GB | 0.5 MB | 17.13 GB | |
+| cassava, 112 assemblies | 79.54 Gb (0.71 Gb mean) | 3.07 GB | 25.9 | 4.97 GB | 1.67 GB | 0.24 GB | 0.5 MB | 6.88 GB | 2.81 GB |
+| maize, 6 NAM founders | | 2.63 GB | | 0.82 GB | | | | | |
+
+GB = 10^9 bytes, Gb = 10^9 bases. Bases are the sum of the contig lengths in `.fmd.len.gz`; assemblies are
+counted by name prefix. *Fold* = bases at 1 byte per base divided by the `.fmd` size. Every contig is stored on
+both strands (`phg-ropewalk stat` reports twice the bases, plus one end marker per strand), so per stored base the
+ratio is twice as high. *Support files* = `.ssa` + lift + `.isa` + `.len.gz`; the `.fmr` is needed only to add
+assemblies later. The 88 maize FASTA files as downloaded (gzipped) total 57.3 GB, 5.4 times the `.fmd`; they
+include 49.5 Mb of B73 unplaced scaffolds that are not in the index. Earlier versions of this page gave the maize
+assemblies as "~2.1-2.4 Gb each"; the largest is 2.51 Gb.
 
 Do not run several builds at the same time unless the machine has the memory for all of them.
 

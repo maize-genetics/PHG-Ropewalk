@@ -235,7 +235,7 @@ int64_t rb3_isa_extract(const rb3_fmi_t *f, const rb3_isa_t *isa, int64_t sid, i
 }
 
 /***********************
- * the `isa` subcommand *
+ * `build-extract-index` (old name `isa`, kept as an alias) *
  ***********************/
 
 int main_isa(int argc, char *argv[])
@@ -253,9 +253,10 @@ int main_isa(int argc, char *argv[])
 		else if (c == '2') strands = RB3_ISA_FWD | RB3_ISA_REV;
 	}
 	if (argc == o.ind) {
-		fprintf(stderr, "Usage: phg-ropewalk isa [options] <idx.fmd>\n");
-		fprintf(stderr, "Derives the sampled inverse suffix array (extraction entry points) used by\n");
-		fprintf(stderr, "`phg-ropewalk extract` from <idx.fmd>.ssa and <idx.fmd>.len.gz (the BWT itself is not read).\n");
+		fprintf(stderr, "Usage: phg-ropewalk build-extract-index [options] <idx.fmd>\n");
+		fprintf(stderr, "Builds the position lookup that `phg-ropewalk extract` (and asmqc-idx) use to jump to any\n");
+		fprintf(stderr, "position of any genome: a sampled inverse suffix array, written to <idx.fmd>.isa. Made from\n");
+		fprintf(stderr, "<idx.fmd>.ssa and <idx.fmd>.len.gz (the BWT itself is not read). Run once per index.\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -b INT     keep at most one entry per 2**INT bases of each sequence [%d]\n", shift);
 		fprintf(stderr, "  -2         also sample reverse-complement strings (extract never needs them) [forward only]\n");

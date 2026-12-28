@@ -19,10 +19,10 @@ insertion.
 | Step | Toy (`run.sh`) | Real data |
 |---|---|---|
 | BWT | `build -d -o pangenome.fmd pangenome.fa` | `build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa ...` (contigs named `<Assembly>_<contig>`, reference first) |
-| suffix array | `ssa -s8` | `ssa -t 16 -s 8` |
+| position samples, to turn a match into a position (sampled suffix array) | `ssa -s8` | `ssa -t 16 -s 8` |
 | names, lengths | `awk` (or `seqtk comp`) into `.len.gz` | the same, files in build order |
 | lift | `lift --ref-prefix=B73 -k 31 -s 10` (tiny genome) | `lift --ref-prefix=B73 -k 50 -s 200 ... B73_renamed.fa` — **not the defaults** (`-k 100 -s 2000`) |
-| entry points | `isa -b 6` | `isa` |
+| position lookup for `extract` | `build-extract-index -b 6` | `build-extract-index` |
 
 Details, run times and adding assemblies later: [build.md](build.md), [lift.md](lift.md).
 

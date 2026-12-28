@@ -4,9 +4,21 @@ PHG-Ropewalk (formerly ropebwt3-phg) is the maize-genetics fork of [ropebwt3](ht
 by Heng Li (MIT licence), for plant pangenomes. Many genome assemblies of a species go into one compressed
 FM-index; one of them is the **reference**. On top of the original commands, PHG-Ropewalk adds a map from every assembly to the reference (`lift`), read placement on the reference
 through the pangenome (`refmap`, `chain`), fast assembly QC and SNP/indel calls (`asmqc-fa`, `asmqc-idx`,
-`asmqc`), and sequence extraction by coordinate (`isa`, `extract`). It produces the read matrices used by the
-GRITS founder-imputation pipeline. The original code, licence and attribution are kept: see
+`asmqc`), and sequence extraction by coordinate (`build-extract-index`, `extract`). It produces the read matrices
+used by the GRITS founder-imputation pipeline. The original code, licence and attribution are kept: see
 [`LICENSE.txt`](LICENSE.txt), [`NOTICE`](NOTICE) and [Citation](#cite).
+
+**How small it gets.** 88 maize genome assemblies (196.0 Gb in total, 2.2 Gb on average) compress 18.5-fold to a
+10.6 GB BWT file. Another 17.1 GB of support files allow fast access to the pangenome. For cassava, 112 assemblies
+(79.5 Gb, 710 Mb on average) compress 25.9-fold to a 3.07 GB BWT file, plus 6.9 GB of support files.
+
+- *Fold* = total bases stored as plain sequence at 1 byte per base, divided by the size of the BWT file (`.fmd`).
+  The BWT holds every contig on both strands, so it actually stores twice that sequence. For comparison, the 88
+  gzipped maize FASTA files as downloaded total 57.3 GB, 5.4 times the `.fmd`.
+- The support files (maize / cassava): the sampled suffix array `.fmd.ssa`, which turns a match into a position
+  (12.2 / 4.97 GB); the lift `.k50_s200.lift`, which translates positions into reference coordinates (4.3 /
+  1.67 GB); the position lookup for `extract`, `.isa` (0.58 / 0.24 GB); contig names and lengths, `.fmd.len.gz`
+  (0.5 MB each). Sizes from the real indexes; details in [docs/build.md](docs/build.md#measured-run-times-memory-and-disk).
 
 The command is `phg-ropewalk`. Every command prints its options when run with no arguments; the
 [documentation index](docs/README.md) lists every page.
@@ -15,7 +27,8 @@ The command is `phg-ropewalk`. Every command prints its options when run with no
 builds only `phg-ropewalk`, so scripts that call `ropebwt3` must be updated, for example
 `sed -i -E 's#(^|[^[:alnum:]_.-])ropebwt3([^[:alnum:]_-]|$)#\1phg-ropewalk\2#g' my_pipeline.sh` (GNU sed; check
 the result, as it also renames comments and `lh3/ropebwt3` links). Every subcommand and option is unchanged, the original ropebwt3 commands are all
-still there, and existing indexes, lifts and other files work as before. The skill scripts read the binary from
+still there, and existing indexes, lifts and other files work as before. The fork's `isa` command is now called
+`build-extract-index`; `isa` still works as before. The skill scripts read the binary from
 `PHG_ROPEWALK` (the old `ROPEBWT3` variable is still honoured).
 
 ## Contents
@@ -53,16 +66,18 @@ troubleshooting; its scripts (resumable index build, index check, adding assembl
 
 ## 1. Building an index and the lift file
 
-An index is four files with one name: `pan.fmd` (the BWT), `pan.fmd.ssa` (sampled suffix array, turns matches into
-positions), `pan.fmd.len.gz` (contig names and lengths, in index order) and the lift `pan.k50_s200.lift`
-(anchors from every assembly to the reference). `pan.fmd.isa` (optional) speeds up extraction.
+An index is four files with one name: `pan.fmd` (the BWT), `pan.fmd.ssa` (turns a match into a position: a sampled
+suffix array), `pan.fmd.len.gz` (contig names and lengths, in index order) and the lift `pan.k50_s200.lift`
+(anchors from every assembly to the reference). `pan.fmd.isa` (optional) is the position lookup that lets `extract`
+jump to any position of any genome (a sampled inverse suffix array, made by `build-extract-index`); without it,
+`extract` rebuilds it in memory at the start of every run (about 21 s on the 88-assembly maize index).
 
 ```sh
 phg-ropewalk build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa   # reference first
 cat B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
 phg-ropewalk ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
 phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
-phg-ropewalk isa pan.fmd
+phg-ropewalk build-extract-index pan.fmd
 .claude/skills/phg-ropewalk/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
 ```
 
@@ -80,7 +95,7 @@ phg-ropewalk isa pan.fmd
 
 | Task | Command | Page |
 |---|---|---|
-| Sequence of any stretch of any genome, by its own coordinates or by reference coordinates through the lift | `isa`, then `extract` | [docs/extract.md](docs/extract.md) |
+| Sequence of any stretch of any genome, by its own coordinates or by reference coordinates through the lift | `build-extract-index` once, then `extract` | [docs/extract.md](docs/extract.md) |
 | SNP and indel calls (gVCF) for assemblies, from FASTA or straight from an index | `asmqc-fa --gvcf`, `asmqc-idx --gvcf` | [docs/variant-calls.md](docs/variant-calls.md) |
 | Assembly QC against the reference before indexing (mapped, inverted, other-chromosome and scaffold bp, SNP/indel load) | `asmqc-fa`, then `scripts/asmqc_summary.py`; structure only from a lift: `asmqc` | [docs/asmqc-guide.md](docs/asmqc-guide.md) (user guide), [docs/asmqc.md](docs/asmqc.md) (method, columns, validation) |
 | Regions where a forced alignment gives runs of false SNPs | `scripts/genic-prescreen/` | [docs/variant-calls.md](docs/variant-calls.md#the-snp-run-screen), [scripts/genic-prescreen/README.md](scripts/genic-prescreen/README.md) |
@@ -213,7 +228,7 @@ A full ropebwt3 index consists of three files:
 
 
 > **Fork note.** In this fork the `.ssa` and `.len.gz` are needed whenever positions are reported: `sw` PAF output,
-> `mem -p`, and `refmap`, `chain`, `lift`, `isa`, `extract` and `asmqc-idx`.
+> `mem -p`, and `refmap`, `chain`, `lift`, `build-extract-index`, `extract` and `asmqc-idx`.
 
 #### <a name="mem"></a>Finding maximal exact matches
 

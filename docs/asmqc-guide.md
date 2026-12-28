@@ -188,8 +188,8 @@ phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ idx.fmd Zm-Oh43-REFER
 for f in gvcf/*.g.vcf; do bgzip -@4 "$f" && bcftools index "$f.gz"; done
 ```
 
-**Inputs of `asmqc-idx`.** `idx.fmd` with `idx.fmd.len.gz` (sequence names and lengths) and entry points
-for extraction: `idx.fmd.isa` (`phg-ropewalk isa`), or `--isa FILE`, or else they are derived from `idx.fmd.ssa`
+**Inputs of `asmqc-idx`.** `idx.fmd` with `idx.fmd.len.gz` (sequence names and lengths) and the position
+lookup for extraction: `idx.fmd.isa` (`phg-ropewalk build-extract-index`), or `--isa FILE`, or else they are derived from `idx.fmd.ssa`
 at start-up. The FMD is memory-mapped (shared by concurrent runs; `--no-mmap` to load it). Sequence names
 must be `<taxon>_<label>` (as `phg-ropewalk build` on PHG-renamed FASTAs gives; the taxon is the text before
 the first `_`, so `--ref-prefix` and listed taxa cannot contain `_`); the reference is the taxon
