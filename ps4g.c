@@ -118,15 +118,20 @@ void rb3_ps4g_acc_add(rb3_ps4g_acc_t *acc, int64_t ref_sid, int64_t pos, const i
 
 void rb3_ps4g_acc_add_w(rb3_ps4g_acc_t *acc, int64_t ref_sid, int64_t pos, const int32_t *gametes, int32_t n_gametes, int32_t weight)
 {
-	int32_t tmp[256], n, m, i;
+	int32_t buf[256], *tmp, n, m, i;
 	int64_t bin, ei, gi;
 	if (ref_sid < 0 || n_gametes <= 0) return;
-	n = n_gametes < 256? n_gametes : 256;
+	// Deduplicate ALL the gametes first, then cap the distinct set at 256. The input may list one
+	// gamete per located hit (several hits per assembly, and in (sequence, position) order with sorted
+	// hits), so capping before deduplicating would keep only the assemblies that come first.
+	n = n_gametes;
+	tmp = n <= 256? buf : RB3_MALLOC(int32_t, n);
 	memcpy(tmp, gametes, n * sizeof(int32_t));
 	qsort(tmp, n, sizeof(int32_t), rb3_i32_cmp);
 	m = 0;
 	for (i = 0; i < n; ++i)
 		if (i == 0 || tmp[i] != tmp[m-1]) tmp[m++] = tmp[i];
+	if (m > 256) m = 256; // at most 256 distinct gametes per event
 	bin = pos / acc->bin_size;
 
 	ei = acc->n_ev;
@@ -146,6 +151,7 @@ void rb3_ps4g_acc_add_w(rb3_ps4g_acc_t *acc, int64_t ref_sid, int64_t pos, const
 	RB3_GROW(int32_t, acc->garena, gi + m - 1, acc->m_garena);
 	memcpy(acc->garena + gi, tmp, m * sizeof(int32_t));
 	acc->n_garena += m;
+	if (tmp != buf) free(tmp);
 }
 
 void rb3_ps4g_acc_destroy(rb3_ps4g_acc_t *acc)

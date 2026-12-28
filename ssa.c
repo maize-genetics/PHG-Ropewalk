@@ -373,9 +373,23 @@ static inline void ssa_grp_pf_blk(const rld_t *e, const ssa_grp_t *g)
 }
 
 #define pos_lt(a, b) ((a).sid < (b).sid || ((a).sid == (b).sid && (a).pos < (b).pos))
-static void ssa_pos_sort(int64_t n, rb3_pos_t *a) // insertion sort: n is at most SSA_SET_MAX and usually a few tens
+static int ssa_pos_cmp(const void *x, const void *y)
+{
+	const rb3_pos_t *a = (const rb3_pos_t*)x, *b = (const rb3_pos_t*)y;
+	return pos_lt(*a, *b)? -1 : pos_lt(*b, *a)? 1 : 0;
+}
+
+// (sid, pos) order. Usually a few tens of hits: insertion sort. The rb3_ssa_multi() fallback (intervals
+// wider than SSA_SET_MAX, e.g. `mem -p 1024` or `refmap --max-locate` > 256) can return more: qsort().
+// No two hits share (sid, pos), so both give the same order.
+#define SSA_POS_ISORT_MAX 64
+static void ssa_pos_sort(int64_t n, rb3_pos_t *a)
 {
 	int64_t i, j;
+	if (n > SSA_POS_ISORT_MAX) {
+		qsort(a, n, sizeof(rb3_pos_t), ssa_pos_cmp);
+		return;
+	}
 	for (i = 1; i < n; ++i) {
 		rb3_pos_t t = a[i];
 		for (j = i; j > 0 && pos_lt(t, a[j-1]); --j) a[j] = a[j-1];

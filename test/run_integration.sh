@@ -1363,6 +1363,26 @@ head -c 2000 "$IDX" > "$TMP/trunc.fmd" # a truncated BWT: the parallel readers r
 check_eq "truncated index with -t4: exit 1 with an error, not a crash" \
 	"$?/$(grep -c 'failed to read the BWT' "$TMP/load_trunc.log")" "1/1"
 
+# --- 21. more than 256 located hits (--max-locate > 256): one PS4G event keeps every assembly ---
+# 100 assemblies, each with 3 copies of a 150 bp unit, plus one reference copy: 301 hits. Hits are
+# sorted by (sequence, position), so the first 256 hits cover only the first 85 assemblies + the
+# reference; the gametes are deduplicated before the 256 cap, so all 101 must be in the event.
+# 301 hits are also more than the joint walk takes (SSA_SET_MAX): the rb3_ssa_multi() fallback, sorted.
+awk 'function r(n,  s,i){s="";for(i=0;i<n;i++)s=s substr("ACGT",int(rand()*4)+1,1);return s}
+BEGIN{srand(11); u=r(150); print ">REF_chr1"; print r(200) u r(200)
+	for(a=0;a<100;a++){printf(">A%03d_c1\n",a); print r(100) u r(50) u r(50) u r(100)}
+	print ">q1" > "/dev/stderr"; print u > "/dev/stderr"}' > "$TMP/many.fa" 2> "$TMP/many_q.fa"
+"$RB" build -d -o "$TMP/many.fmd" "$TMP/many.fa" >/dev/null 2>&1
+"$RB" ssa -s8 -o "$TMP/many.fmd.ssa" "$TMP/many.fmd" >/dev/null 2>&1
+awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$TMP/many.fa" | gzip > "$TMP/many.fmd.len.gz"
+"$RB" refmap --ref-prefix=REF --walk --max-locate=1000 --ps4g="$TMP/many.ps4g" -t2 "$TMP/many.fmd" "$TMP/many_q.fa" > "$TMP/many.tsv" 2>/dev/null
+check_eq "301 hits: the read is EXACT" "$(cut -f3 "$TMP/many.tsv")" "EXACT"
+check_eq "301 hits: the PS4G event carries all 101 gametes (dedup before the 256 cap)" \
+	"$(grep -v '^#' "$TMP/many.ps4g" | awk -F'\t' 'NR>1{print split($1,a,",")}')" "101"
+"$RB" refmap --ref-prefix=REF --walk --max-locate=1000 --original-hit-order --ps4g="$TMP/many_orig.ps4g" -t2 "$TMP/many.fmd" "$TMP/many_q.fa" > /dev/null 2>&1
+check_eq "301 hits: the same PS4G with --original-hit-order" \
+	"$(diff <(grep -v '^#Command' "$TMP/many.ps4g") <(grep -v '^#Command' "$TMP/many_orig.ps4g") >/dev/null && echo same)" "same"
+
 # --- memory safety, if valgrind is available ---
 if command -v valgrind >/dev/null 2>&1; then
 	valgrind --error-exitcode=99 --leak-check=full -q \
