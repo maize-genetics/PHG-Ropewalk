@@ -13,8 +13,9 @@ used by the GRITS founder-imputation pipeline. The original code, licence and at
 (79.5 Gb, 710 Mb on average) compress 25.9-fold to a 3.07 GB BWT file, plus 6.9 GB of support files.
 
 - *Fold* = total bases stored as plain sequence at 1 byte per base, divided by the size of the BWT file (`.fmd`).
-  The BWT holds every contig on both strands, so it actually stores twice that sequence. For comparison, the 88
-  gzipped maize FASTA files as downloaded total 57.3 GB, 5.4 times the `.fmd`.
+  Gb = 10^9 bases, GB = 10^9 bytes. The BWT holds every contig on both strands, so it actually stores twice that
+  sequence. For comparison, the 88 gzipped maize FASTA files as downloaded total 57.3 GB, 5.4 times the `.fmd`
+  (they also hold 49.5 Mb of B73 unplaced scaffolds that are not in the index).
 - The support files (maize / cassava): the sampled suffix array `.fmd.ssa`, which turns a match into a position
   (12.2 / 4.97 GB); the lift `.k50_s200.lift`, which translates positions into reference coordinates (4.3 /
   1.67 GB); the position lookup for `extract`, `.isa` (0.58 / 0.24 GB); contig names and lengths, `.fmd.len.gz`
