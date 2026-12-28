@@ -16,7 +16,7 @@ need_cmds() {
   local listing c
   listing=$("$RB3" 2>&1 || true)
   for c in "$@"; do
-    echo "$listing" | grep -qE "^ +$c +" || die "this ropebwt3 ($RB3) has no '$c' command: it is too old or not the ropebwt3-phg fork; rebuild it (see references/building.md)"
+    grep -qE "^ +$c +" <<< "$listing" || die "this ropebwt3 ($RB3) has no '$c' command: it is too old or not the ropebwt3-phg fork; rebuild it (see references/building.md)"
   done
 }
 
