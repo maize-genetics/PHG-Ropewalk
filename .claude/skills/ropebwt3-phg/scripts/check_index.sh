@@ -28,6 +28,8 @@ fail() { echo "FAIL  $*"; NFAIL=$((NFAIL+1)); }
 for f in "$IDX" "$IDX.ssa" "$IDX.len.gz" ${LIFT:+"$LIFT"}; do
   if [ -s "$f" ]; then pass "present: $f ($(du -h "$f" | cut -f1))"; else fail "missing or empty: $f"; fi
 done
+# a truncated .len.gz would otherwise stop the script (set -e) at the first pipeline that reads it
+if [ -s "$IDX.len.gz" ] && ! gzip -t "$IDX.len.gz" 2>/dev/null; then fail "$IDX.len.gz is not a valid gzip file (truncated or corrupt)"; fi
 [ $NFAIL -eq 0 ] || { echo "$NFAIL check(s) failed"; exit 1; }
 for f in "$IDX.ssa" "$IDX.len.gz" ${LIFT:+"$LIFT"}; do
   if [ "$IDX" -nt "$f" ]; then warn "$f is older than $IDX: was it built for this index?"; fi
@@ -52,7 +54,9 @@ gzip -cd "$IDX.len.gz" | awk -F'\t' '{a=$1; sub(/_.*/,"",a); if(!(a in n)) o[++k
 # awk, not head: under pipefail, head closing the pipe early makes gzip die of SIGPIPE on a large .len.gz
 FIRST=$(gzip -cd "$IDX.len.gz" | awk -F'\t' 'NR==1{sub(/_.*/,"",$1); print $1}')
 TAXA=$(gzip -cd "$IDX.len.gz" | cut -f1 | sed 's/_.*//' | awk '!s[$0]++')
-if echo "$TAXA" | grep -qxF "$REF"; then
+# here-string, not `echo | grep -q`: grep -q exits at the first match and, under pipefail, a large $TAXA
+# (e.g. contigs without an <Assembly>_ prefix) would make echo die of SIGPIPE and turn a match into "absent"
+if grep -qxF -e "$REF" <<< "$TAXA"; then
   if [ "$FIRST" = "$REF" ]; then pass "reference $REF is present and first"; else warn "reference $REF is present but not first (first is $FIRST)"; fi
 else fail "no assembly named $REF in the index (assemblies: $(echo $TAXA))"; fi
 CLASH=$(echo "$TAXA" | awk -v r="$REF" '$0!=r && index($0,r)==1')
