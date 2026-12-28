@@ -1422,6 +1422,33 @@ for N in 100 300; do
 	check_eq "$N assemblies: --ed-stats finds q_ref in every assembly (best 0, n_best $((N + 1)), no flag L)" \
 		"$(awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$M.ed.tsv")" "0 $((N + 1)) . 0"
 done
+# the lift file does not depend on the thread count (points sorted by a total order)
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -t1 -o "$TMP/many300.t1.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" 2>/dev/null
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -t4 -o "$TMP/many300.t4.lift" "$TMP/many300.fmd" "$TMP/many300.ref.fa" 2>/dev/null
+check_eq "300 assemblies: lift with -t1, -t2 and -t4 byte-identical" \
+	"$(cmp -s "$TMP/many300.t1.lift" "$TMP/many300.lift" && cmp -s "$TMP/many300.t1.lift" "$TMP/many300.t4.lift" && echo same)" "same"
+# A k-mer with two reference copies is ambiguous and must give no lift point. 70 assemblies = the 2 kb
+# sequence g; the reference = g + its first 200 bp again, so the anchors in g[0,200) and their repeats
+# at 2000+ occur twice in the reference (36 of the 44 anchors are unique). Before the fix only 64 copies
+# were located: such a k-mer was kept, paired with one reference copy, whenever just one of the two was
+# among the 64 (and unique anchors were dropped whenever the reference copy was not).
+cat > "$TMP/mkdupref.awk" <<'AWK'
+function r(n,  s,i){s="";for(i=0;i<n;i++)s=s substr("ACGT",int(rand()*4)+1,1);return s}
+BEGIN{srand(11); g=r(2000); d=g substr(g,1,200)
+	print ">REF_chr1" > ref; print d > ref; print ">REF_chr1"; print d
+	for(i=0;i<N;i++){printf(">A%03d_c1\n",i); print g}}
+AWK
+M="$TMP/dupref70"
+awk -v N=70 -v ref="$M.ref.fa" -f "$TMP/mkdupref.awk" > "$M.fa"
+"$RB" build -d -o "$M.fmd" "$M.fa" >/dev/null 2>&1
+"$RB" ssa -s8 -o "$M.fmd.ssa" "$M.fmd" >/dev/null 2>&1
+awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$M.fa" | gzip > "$M.fmd.len.gz"
+"$RB" lift --ref-prefix=REF -k 31 -s 50 -m 1000 -t2 -o "$M.lift" "$M.fmd" "$M.ref.fa" 2>/dev/null
+lift_rpos() { # reference positions of the points (LIFT\1 file: magic(5) n_seq(8) n_pt(8) off(8*(n_seq+1)) points(24 bytes: cpos rpos csid|rsid))
+	od -An -v -t d8 -j $(( 21 + 8 * ($(od -An -t d8 -j 5 -N 8 "$1" | tr -d ' ') + 1) )) "$1" | tr -s ' ' '\n' | awk 'NF && ++i % 3 == 2'
+}
+check_eq "two reference copies: no lift point from the duplicated k-mers, every unique anchor in all 70 assemblies" \
+	"$(lift_npt "$M.lift")/$(lift_rpos "$M.lift" | awk '$1 < 200 || $1 >= 2000' | wc -l | tr -d ' ')" "$((36 * 70))/0"
 ed_q_ref() { awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$1"; }
 M="$TMP/many100"
 # the whole read occurs more than --ed-max-occ times: located in one go, up to --ed-max-loc (auto 202) copies

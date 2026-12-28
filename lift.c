@@ -74,6 +74,10 @@ static int lift_cmp(const void *a, const void *b)
 	const rb3_liftpt_t *x = (const rb3_liftpt_t*)a, *y = (const rb3_liftpt_t*)b;
 	if (x->csid != y->csid) return x->csid < y->csid? -1 : 1;
 	if (x->cpos != y->cpos) return x->cpos < y->cpos? -1 : 1;
+	// total order: the per-thread buffers are merged in scheduling order and qsort is not stable, so
+	// points tied on (csid, cpos) would otherwise be written in an order that depends on the threads
+	if (x->rsid != y->rsid) return x->rsid < y->rsid? -1 : 1;
+	if (x->rpos != y->rpos) return x->rpos < y->rpos? -1 : 1;
 	return 0;
 }
 
