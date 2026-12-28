@@ -1,0 +1,141 @@
+name: Release
+
+# A push to master (merging develop) creates the tag phg-ropewalk-<PRW_VERSION> and a GitHub release whose notes
+# are that version's entry in RELEASES.md. If the tag already exists, nothing is done (merges without a version
+# bump are no-ops; a release is never overwritten). Procedure: RELEASES.md, "Making a release".
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check, build and test only: create no tag and no release'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # 22.04 rather than ubuntu-latest: the attached binary then needs glibc 2.35, not 2.39
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version, tag, and whether it exists
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          v=$(sh scripts/release_info.sh version)
+          tag="phg-ropewalk-$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::tag $tag already exists: nothing to release (bump PRW_VERSION in rb3priv.h for a new release)"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "will release $tag from ${GITHUB_SHA}"
+          fi
+
+      - name: Version agrees with RELEASES.md and README; notes entry present
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          set -eu
+          sh scripts/release_info.sh check
+          sh scripts/release_info.sh notes "${{ steps.v.outputs.version }}" > "$RUNNER_TEMP/entry.md"
+
+      # the same build and tests as ci.yml (gcc leg): a release cannot be cut from a failing tree
+      - name: Install build and test dependencies
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zlib1g-dev valgrind
+
+      - uses: actions/setup-python@v5
+        if: steps.v.outputs.exists == 'false'
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        if: steps.v.outputs.exists == 'false'
+        run: python -m pip install --quiet --upgrade pip numpy pytest
+
+      - name: Build
+        if: steps.v.outputs.exists == 'false'
+        run: make -j"$(nproc)" CC=gcc
+
+      - name: Version string
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          set -eu
+          want="PHG-Ropewalk ${{ steps.v.outputs.version }} (based on ropebwt3"
+          got=$(./phg-ropewalk version)
+          case "$got" in "$want"*) echo "$got" ;; *) echo "::error::version prints '$got'"; exit 1 ;; esac
+
+      - name: C unit tests + end-to-end integration
+        if: steps.v.outputs.exists == 'false'
+        run: make test CC=gcc
+
+      - name: Python tests
+        if: steps.v.outputs.exists == 'false'
+        run: python -m pytest rnaseq_ps4g/tests -q
+
+      - name: Package the Linux x86-64 binary and write the release notes
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          set -eu
+          v="${{ steps.v.outputs.version }}"; tag="${{ steps.v.outputs.tag }}"
+          name="phg-ropewalk-$v-linux-x86_64"
+          mkdir "$RUNNER_TEMP/$name"
+          cp phg-ropewalk LICENSE.txt NOTICE "$RUNNER_TEMP/$name/"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/$name.tar.gz" "$name"
+          glibc=$(objdump -T phg-ropewalk | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -n 1)
+          libs=$(ldd phg-ropewalk | awk '{print $1}' | grep -v -E '^(linux-vdso|/)' | sort | tr '\n' ' ')
+          base="https://github.com/${GITHUB_REPOSITORY}/blob/$tag/"
+          {
+            # relative links in RELEASES.md point into the repository: make them absolute at the tag
+            sed -E "s#\]\(([^):#][^):]*)\)#](${base}\1)#g" "$RUNNER_TEMP/entry.md"
+            echo
+            echo "**Linux x86-64 binary** (\`$name.tar.gz\`): built on Ubuntu 22.04 with gcc, \`-O3\` and OpenMP, no \`-march=native\`."
+            echo "Needs glibc $glibc or newer and these shared libraries: $libs(zlib and the GCC OpenMP runtime, libgomp)."
+            echo "Generic x86-64 code except the ksw2 alignment used by \`asmqc-fa\`, \`asmqc-idx\` and \`asmqc\`, which is built with"
+            echo "\`-msse4.1\` and needs a CPU with SSE4.1. On other systems (macOS, ARM, older glibc) build from source: \`make\`."
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          echo "ASSET=$RUNNER_TEMP/$name.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Create the annotated tag and the GitHub release
+        if: steps.v.outputs.exists == 'false' && github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          v="${{ steps.v.outputs.version }}"; tag="${{ steps.v.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "PHG-Ropewalk $v" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          gh release create "$tag" --verify-tag --title "PHG-Ropewalk $v" --notes-file "$RUNNER_TEMP/notes.md" "$ASSET"
+
+      - name: Dry run (no tag, no release)
+        if: steps.v.outputs.exists == 'false' && !(github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run))
+        run: |
+          echo "dry run on ${GITHUB_REF} - would create ${{ steps.v.outputs.tag }} on ${GITHUB_SHA} and its release"
+
+      - name: Show test artifacts on failure
+        if: failure()
+        run: |
+          for f in test/tmp/*.log; do
+            [ -s "$f" ] || continue
+            echo "===== $f ====="; tail -40 "$f"
+          done

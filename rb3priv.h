@@ -4,6 +4,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Versions: the one place they are defined. PRW_VERSION is PHG-Ropewalk's own release (tag
+ * phg-ropewalk-<PRW_VERSION>); RB3_VERSION is the upstream ropebwt3 version this fork is based on. */
+#define PRW_VERSION "1.0"
+#define RB3_VERSION "3.10-r281"
+#define RB3_PROJECT "PHG-Ropewalk"
+
 #define RB3_DBG_DAWG   0x1
 #define RB3_DBG_SW     0x2
 #define RB3_DBG_QNAME  0x4

@@ -1,6 +1,7 @@
 # Documentation index
 
-Start with the repository [README](../README.md). For the whole story on a toy pangenome in one page (build once,
+Start with the repository [README](../README.md); [RELEASES.md](../RELEASES.md) has the release notes (what each
+PHG-Ropewalk release adds, renames and known limitations). For the whole story on a toy pangenome in one page (build once,
 then extract sequence, call variants and place reads), read [tour.md](tour.md). The pages below go into depth; the
 order follows the README.
 

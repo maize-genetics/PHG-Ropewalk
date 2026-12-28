@@ -90,6 +90,7 @@ mkdir -p "$TMP/gvcf"
 	|| { echo "FAIL: asmqc-fa --gvcf exited non-zero"; cat "$TMP/gvcf.log" >&2; exit 1; }
 check "$(cmp -s "$TMP/fa.tsv" "$TMP/fa2.tsv" && echo 1 || echo 0)" "asmqc-fa --gvcf: QC table unchanged by --gvcf"
 eval "$($PY check_asmqc_gvcf.py "$TMP")"
+check "$(grep -c '^##source=phg-ropewalk 1.0 asmqc-fa --gvcf ' "$TMP/gvcf/CAND.g.vcf")" "gvcf: ##source names phg-ropewalk 1.0"
 check "$GVCF_SAMPLE" "gvcf: sample column named after the assembly taxon"
 check "$GVCF_SORTED" "gvcf: records sorted and non-overlapping"
 check "$GVCF_REFEQ" "gvcf: every REF matches the reference"

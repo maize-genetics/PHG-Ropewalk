@@ -5,7 +5,8 @@
 ```sh
 git clone https://github.com/maize-genetics/PHG-Ropewalk
 cd PHG-Ropewalk
-git checkout <branch>      # the branch this skill came from has every command described here
+git checkout <branch>      # the branch this skill came from has every command described here,
+                           # as does release phg-ropewalk-1.0 or later (git checkout phg-ropewalk-1.0)
 make                       # needs gcc and zlib; "make omp=0" if the compiler has no OpenMP (e.g. macOS clang)
                            # x86-64 and ARM (Apple silicon, aarch64 Linux); sh build-omp.sh for OpenMP with Apple clang
 make test                  # optional: unit and end-to-end tests on small fixtures
@@ -13,8 +14,9 @@ make test                  # optional: unit and end-to-end tests on small fixtur
 
 The binary is `./phg-ropewalk`. Set `PHG_ROPEWALK=/path/to/PHG-Ropewalk/phg-ropewalk` for the scripts (the old `ROPEBWT3` variable is still read) (or put it on `PATH`).
 
-**Confirm the build has what you need.** `phg-ropewalk version` prints the project name and the upstream version number it is
-based on (builds from before the rename print only the upstream number); it does not identify the features. Check the command list and option lists instead:
+**Confirm the build has what you need.** `phg-ropewalk version` prints the PHG-Ropewalk release and the upstream version it is
+based on (`PHG-Ropewalk 1.0 (based on ropebwt3 3.10-r281)`; earlier builds print no release number, builds from before the rename only
+the upstream number). Release 1.0 or later (tag `phg-ropewalk-1.0`, [RELEASES.md](../../../../RELEASES.md)) has every command described here; `version` does not identify the commit. Check the command list and option lists instead:
 
 ```sh
 phg-ropewalk 2>&1 | grep -E '^ +(refmap|lift|asmqc|asmqc-fa|build-extract-index|extract)( |$)'   # the fork's commands

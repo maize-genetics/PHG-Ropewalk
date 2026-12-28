@@ -22,7 +22,8 @@ used by the GRITS founder-imputation pipeline. The original code, licence and at
   (0.5 MB each). Sizes from the real indexes; details in [docs/build.md](docs/build.md#measured-run-times-memory-and-disk).
 
 The command is `phg-ropewalk`. Every command prints its options when run with no arguments; the
-[documentation index](docs/README.md) lists every page.
+[documentation index](docs/README.md) lists every page. The current release is PHG-Ropewalk 1.0 (tag
+`phg-ropewalk-1.0`); what is in it, how it relates to ropebwt3 and the known limitations: [RELEASES.md](RELEASES.md).
 
 **Coming from ropebwt3-phg / `ropebwt3`?** The command was renamed from `ropebwt3` to `phg-ropewalk`; `make`
 builds only `phg-ropewalk`, so scripts that call `ropebwt3` must be updated, for example
@@ -46,6 +47,7 @@ still there, and existing indexes, lifts and other files work as before. The for
 ```sh
 git clone https://github.com/maize-genetics/PHG-Ropewalk
 cd PHG-Ropewalk
+git checkout phg-ropewalk-1.0   # optional: the 1.0 release instead of the latest master
 make          # needs gcc and zlib; "make omp=0" if the compiler has no OpenMP (sh build-omp.sh for Apple clang + OpenMP)
               # x86-64 and ARM (Apple silicon, aarch64 Linux) both build; on ARM, ksw2 goes through sse2neon
 make test     # optional: unit and end-to-end tests
