@@ -37,7 +37,7 @@ and its reverse complement is 2*i*+1.
 
 ```sh
 # 1. rename contigs to <Assembly>_<contig> (one file per assembly; headers like ">chr1 ...")
-for a in B73 Oh43 Mo17; do sed "s/^>\([^ \t]*\).*/>${a}_\1/" $a.fa > ${a}_renamed.fa; done
+for a in B73 Oh43 Mo17; do sed "s/^>\([^[:space:]]*\).*/>${a}_\1/" $a.fa > ${a}_renamed.fa; done
 
 # 2. BWT: all at once ...
 ropebwt3 build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa
@@ -71,7 +71,7 @@ and can be run without Claude; see [the skill's building notes](../.claude/skill
 ```sh
 ropebwt3 build -t 16 -i pan.fmr -bo pan2.fmr New1_renamed.fa New2_renamed.fa   # or -i pan.fmd
 ropebwt3 build -i pan2.fmr -do pan2.fmd
-( zcat pan.fmd.len.gz; cat New1_renamed.fa New2_renamed.fa | seqtk comp | cut -f1,2 ) | gzip > pan2.fmd.len.gz
+( gzip -cd pan.fmd.len.gz; cat New1_renamed.fa New2_renamed.fa | seqtk comp | cut -f1,2 ) | gzip > pan2.fmd.len.gz
 ropebwt3 ssa -t 16 -s 8 -o pan2.fmd.ssa pan2.fmd
 ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan2.k50_s200.lift pan2.fmd B73_renamed.fa
 ```
@@ -100,7 +100,7 @@ must come back `EXACT` at its own position (`SMOKE=0` skips this; it loads the i
 > `set -o pipefail`; seen on a 112-assembly index whose files were fine). A fix is open in PR #14.
 
 By hand: `ropebwt3 stat -M pan.fmd` (sequences, symbols, base counts) and
-`zcat pan.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in index order).
+`gzip -cd pan.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in index order).
 
 ## Options
 

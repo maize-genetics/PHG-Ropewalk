@@ -12,7 +12,7 @@ segment at that segment's own start base.
 ropebwt3 chain --ref-prefix=B73 -l 31 -t 20 pan.fmd reads.fq > reads.ps4g
 
 # optional: reject non-canonical introns using the reference sequence
-ropebwt3 chain --ref-prefix=B73 --ref-fasta B73.fa -l 31 -t 20 pan.fmd reads.fq
+ropebwt3 chain --ref-prefix=B73 --ref-fasta B73_renamed.fa -l 31 -t 20 pan.fmd reads.fq
 ```
 
 Output columns: 1) read name, 2) reference contig, 3) reference position, 4) the
@@ -25,7 +25,7 @@ reference lacks has no reference-hitting SMEM and is dropped. Given a `lift` map
 those reads are instead placed at the nearest reference **breakpoint**:
 
 ```sh
-ropebwt3 lift --ref-prefix=B73 -t 20 -o pan.lift pan.fmd B73.fa
+ropebwt3 lift --ref-prefix=B73 -t 20 -o pan.lift pan.fmd B73_renamed.fa
 ropebwt3 chain --ref-prefix=B73 --lift pan.lift -l 31 -t 20 pan.fmd reads.fq
 ```
 

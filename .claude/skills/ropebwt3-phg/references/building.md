@@ -120,7 +120,7 @@ the reference piece must come back `EXACT` at its own position. That test loads 
 size of `.fmd` + `.ssa`); `SMOKE=0` skips it.
 
 Manual equivalents: `ropebwt3 stat -M X.fmd` (sequences, symbols, base counts);
-`zcat X.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in order).
+`gzip -cd X.fmd.len.gz | cut -f1 | sed 's/_.*//' | uniq -c` (contigs per assembly, in order).
 
 ## Add assemblies later: `scripts/add_assembly.sh`
 
