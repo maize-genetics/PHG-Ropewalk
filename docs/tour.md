@@ -1,6 +1,6 @@
 # A tour: one index, then sequence, variant calls and read placements out of it
 
-The idea of the fork: build **one** index of all assemblies of a species, then answer questions from it instead of
+The idea of PHG-Ropewalk: build **one** index of all assemblies of a species, then answer questions from it instead of
 keeping and re-aligning FASTA files. This page follows the toy pangenome in [`examples/`](examples/) through every
 step, with the real-data command next to each. Everything below is what
 [`examples/run.sh`](examples/run.sh) runs; its complete output is [`examples/run.out`](examples/run.out).
@@ -32,10 +32,10 @@ Any stretch of any assembly, by its own coordinates (0-based, half-open; `:-` fo
 **reference** coordinates translated through the lift:
 
 ```
-$ ropebwt3 extract pangenome.fmd Oh43_chr1:290-320
+$ phg-ropewalk extract pangenome.fmd Oh43_chr1:290-320
 >Oh43_chr1:290-320
 TCTATTGACTTTCGTACCTTGGGGGTCGTT
-$ ropebwt3 extract --lift=pangenome.lift --lift-k=31 --ref-prefix=B73 --to=Oh43 --project-only pangenome.fmd B73_chr1:250-350
+$ phg-ropewalk extract --lift=pangenome.lift --lift-k=31 --ref-prefix=B73 --to=Oh43 --project-only pangenome.fmd B73_chr1:250-350
 ... B73_chr1  250  350  Oh43  Oh43_chr1  250  850  +  ok ...
 ```
 
@@ -49,7 +49,7 @@ one gVCF per assembly (no FASTA and no whole-genome aligner):
 
 ```
 $ mkdir -p gvcf
-$ ropebwt3 asmqc-idx --ref-prefix=B73 -k 31 -s 10 --min-span 100 --gvcf gvcf pangenome.fmd Oh43 Ki3 > qc.tsv
+$ phg-ropewalk asmqc-idx --ref-prefix=B73 -k 31 -s 10 --min-span 100 --gvcf gvcf pangenome.fmd Oh43 Ki3 > qc.tsv
 $ grep -v '^##' gvcf/Ki3.g.vcf        # (ALT shortened)
 chr1  1    .  G  <NON_REF>                         ...  END=299
 chr1  300  .  T  TTTCGTACCTTG...(501 bp),<NON_REF>  ...  ASM_Start=300;ASM_End=800
@@ -67,7 +67,7 @@ SNP-run screen for regions where forced alignments give false SNPs: [variant-cal
 are absent from the reference (translated through the lift):
 
 ```
-$ ropebwt3 refmap --ref-prefix=B73 --max-occ=-1 --lift=pangenome.lift pangenome.fmd queries.fa
+$ phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pangenome.lift pangenome.fmd queries.fa
 ins_query  150  PLACED  6  Mo17_chr1:+,CML247_chr1:+,...  B73_chr1  +  500  500  0    0
 ref_query  150  EXACT   0  .                              B73_chr1  +  250  400  150  0
 unrelated  120  UNPLACED 0 .                              .         .  .    .    .    .

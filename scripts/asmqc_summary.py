@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-row-per-line flag summary of `ropebwt3 asmqc` / `asmqc-fa` output.
+"""One-row-per-line flag summary of `phg-ropewalk asmqc` / `asmqc-fa` output.
 
 Usage:
   asmqc_summary.py --qc asmqc.tsv [--chains chains.tsv] [--anchorwave phg_metrics.csv]

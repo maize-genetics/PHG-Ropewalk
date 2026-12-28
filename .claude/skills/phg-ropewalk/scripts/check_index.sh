@@ -1,5 +1,5 @@
 #!/bin/bash
-# check_index.sh -- sanity checks for a ropebwt3 pangenome index (and its lift).
+# check_index.sh -- sanity checks for a phg-ropewalk pangenome index (and its lift).
 #
 #   check_index.sh INDEX.fmd REF_NAME [LIFT]
 #
@@ -10,7 +10,7 @@
 # piece of the reference and one of the last assembly are read back with `extract` and placed with
 # `refmap`; the reference piece must come back EXACT at its own position.
 # The end-to-end test loads the index (RAM about the size of .fmd + .fmd.ssa); SMOKE=0 skips it.
-# Environment: ROPEBWT3 (binary), SMOKE [1]. Exit status 1 if any check FAILs.
+# Environment: PHG_ROPEWALK (binary; old name ROPEBWT3 also read), SMOKE [1]. Exit status 1 if any check FAILs.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/_common.sh"

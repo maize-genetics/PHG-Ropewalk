@@ -1,4 +1,4 @@
-# `ropebwt3 refmap` speed: what is on by default, what is opt-in
+# `phg-ropewalk refmap` speed: what is on by default, what is opt-in
 
 Branch `refmap-speed-integration` = `develop` + the `refmap-speed` work (buckler4, merged with its history) + the
 changes below.

@@ -4,7 +4,7 @@
 # usage: run_lines.sh LINES_FILE OUT_DIR
 #   LINES_FILE  one line name per row (gVCF basename without .g.vcf.gz)
 # environment (all required unless marked optional):
-#   ASMQC_DIR   directory with <line>.g.vcf.gz (+ .csi) from ropebwt3 asmqc-fa / asmqc-idx --gvcf
+#   ASMQC_DIR   directory with <line>.g.vcf.gz (+ .csi) from phg-ropewalk asmqc-fa / asmqc-idx --gvcf
 #   GFF         (optional) B73 GFF3; without it the screen and validation are genome-wide
 #   CHAINS_DIR  (optional) directory with <line>.chains.tsv from the same asmqc run
 #   AWSCORE     (optional) awscore_runs binary (enables the forced-alignment estimate)

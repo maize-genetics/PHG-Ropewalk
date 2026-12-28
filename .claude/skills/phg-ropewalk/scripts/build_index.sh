@@ -1,5 +1,5 @@
 #!/bin/bash
-# build_index.sh -- build a ropebwt3 pangenome index from one FASTA per assembly, resumably.
+# build_index.sh -- build a phg-ropewalk pangenome index from one FASTA per assembly, resumably.
 #
 #   build_index.sh KEYFILE REF_NAME OUT_PREFIX [THREADS]
 #
@@ -17,7 +17,7 @@
 # a crash or a kill resumes where it stopped. Run only one build at a time per machine (memory).
 #
 # Environment (all optional):
-#   ROPEBWT3       ropebwt3-phg binary [ropebwt3 on PATH]
+#   PHG_ROPEWALK   phg-ropewalk binary [phg-ropewalk on PATH; the old ROPEBWT3 is honoured too]
 #   SSA_RATE       ssa -s: one suffix-array sample per 2^SSA_RATE bases [8]
 #   LIFT_K, LIFT_S lift anchor length and stride [50, 200]; NO_LIFT=1 skips the lift
 #   KEEP_RENAMED=1 keep every renamed FASTA in OUT_PREFIX.build/renamed (default: only the reference's)

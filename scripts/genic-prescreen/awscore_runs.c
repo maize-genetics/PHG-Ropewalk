@@ -1,12 +1,12 @@
 /* awscore_runs: forced global alignment of a deleted reference segment against the inserted assembly segment under
  * AnchorWave's scoring (match 0, mismatch 4, gaps min(4+2l, 80+l)); ksw2 2-piece affine with the same positive-match
- * transform as asmqc (+2/-2, gaps 4,1 / 80,0). Same core as ropebwt3-phg experiments/asmvar/awscore.c, plus the
+ * transform as asmqc (+2/-2, gaps 4,1 / 80,0). Same core as PHG-Ropewalk experiments/asmvar/awscore.c, plus the
  * reference offsets of every mismatch so the caller can compute SNP runs.
  *
  * stdin : id<TAB>refseq<TAB>asmseq            (one pair per line)
  * stdout: id lr la pen_opt pen_replacement identity n_aligned_cols n_snp ts tv n_gap gap_bp snp_offsets
  *         snp_offsets = comma-separated 0-based offsets in refseq of mismatching columns ("." if none)
- * build : gcc -O2 -I<ropebwt3-phg> awscore_runs.c <ropebwt3-phg>/ksw2_extd2_sse.o <ropebwt3-phg>/kalloc.o -o awscore_runs
+ * build : gcc -O2 -I<PHG-Ropewalk> awscore_runs.c <PHG-Ropewalk>/ksw2_extd2_sse.o <PHG-Ropewalk>/kalloc.o -o awscore_runs
  */
 #include <stdio.h>
 #include <stdlib.h>

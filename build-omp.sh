@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build an OpenMP-enabled `ropebwt3-omp` on macOS, where Apple clang has no
+# Build an OpenMP-enabled `phg-ropewalk-omp` on macOS, where Apple clang has no
 # bundled OpenMP and (on recent macOS) Homebrew gcc / brew may be unusable.
 #
 # Strategy: compile with Apple clang (which targets the current macOS SDK
@@ -25,7 +25,7 @@ fi
 echo "using OpenMP runtime: $PREFIX"
 
 SELF=$(cd "$(dirname "$0")" && pwd)
-B="${TMPDIR:-/tmp}/ropebwt3-omp-build"
+B="${TMPDIR:-/tmp}/phg-ropewalk-omp-build"
 rm -rf "$B" && mkdir -p "$B"
 cp "$SELF"/*.c "$SELF"/*.h "$SELF/Makefile" "$B"/
 cp -R "$SELF/sse2neon" "$B"/  # ksw2 (asmqc-fa) on Apple silicon builds through sse2neon; see Makefile
@@ -37,7 +37,7 @@ cp -R "$SELF/sse2neon" "$B"/  # ksw2 (asmqc-fa) on Apple silicon builds through 
     CPPFLAGS="-DLIBSAIS_OPENMP -Xpreprocessor -fopenmp -I$PREFIX/include" \
     LIBS="-lpthread -lz -lm -L$PREFIX/lib -lomp -Wl,-rpath,$PREFIX/lib" )
 
-cp "$B/ropebwt3" "$SELF/ropebwt3-omp"
-echo "built: $SELF/ropebwt3-omp"
-"$SELF/ropebwt3-omp" version 2>&1 | head -1
-echo "run with e.g.:  ./ropebwt3-omp build -d -t 12 -p 12 -o idx.fmd in1.fa.gz in2.fa.gz ..."
+cp "$B/phg-ropewalk" "$SELF/phg-ropewalk-omp"
+echo "built: $SELF/phg-ropewalk-omp"
+"$SELF/phg-ropewalk-omp" version 2>&1 | head -1
+echo "run with e.g.:  ./phg-ropewalk-omp build -d -t 12 -p 12 -o idx.fmd in1.fa.gz in2.fa.gz ..."

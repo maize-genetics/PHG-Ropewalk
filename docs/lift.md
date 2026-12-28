@@ -1,6 +1,6 @@
 # The lift file: `lift`
 
-`ropebwt3 lift` builds the map from every assembly in an index to one **reference** assembly. `refmap` uses it to
+`phg-ropewalk lift` builds the map from every assembly in an index to one **reference** assembly. `refmap` uses it to
 give a reference position to a read found only in other assemblies; `chain --lift`, `asmqc` and `extract --lift`
 use it too.
 
@@ -14,7 +14,7 @@ translated from the anchors on either side).
 
 The construction, file format and the query side are described in [lift-second-ssa.md](lift-second-ssa.md).
 
-> **Use `-k 50 -s 200`, not the defaults.** `ropebwt3 lift` without `-k`/`-s` builds a sparse lift (`-k 100
+> **Use `-k 50 -s 200`, not the defaults.** `phg-ropewalk lift` without `-k`/`-s` builds a sparse lift (`-k 100
 > -s 2000`, kept so that the original benchmark can be reproduced). Every recommended `refmap`, `chain` and GRITS
 > command in these pages assumes a `-k 50 -s 200` lift (10 times denser), and the GRITS projection options need
 > that density. A lift does not record its `k` and `s` (see below), so nothing warns you if a sparse one is used.
@@ -22,7 +22,7 @@ The construction, file format and the query side are described in [lift-second-s
 ## Inputs and outputs
 
 ```sh
-ropebwt3 lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
 ```
 
 - **Inputs:** the index `pan.fmd` with `pan.fmd.ssa` and `pan.fmd.len.gz` beside it, and the reference FASTA(s),

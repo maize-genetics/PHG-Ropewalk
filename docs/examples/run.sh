@@ -10,7 +10,7 @@
 # Generated files go next to the inputs, in docs/examples/ (ignored by git).
 set -e
 
-RB=./ropebwt3
+RB=./phg-ropewalk
 DIR=docs/examples
 IDX=$DIR/pangenome.fmd
 

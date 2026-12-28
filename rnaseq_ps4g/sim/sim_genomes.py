@@ -42,7 +42,7 @@ def mutate(rng, s, rate):
     """Substitute each base to a different base with probability `rate`.
     Substituted (non-ancestral) bases are emitted in lowercase so mutations are
     visible in the FASTA; ancestral bases keep the reference's uppercase.
-    (ropebwt3 folds case, and read_fasta uppercases, so this is cosmetic only.)"""
+    (phg-ropewalk folds case, and read_fasta uppercases, so this is cosmetic only.)"""
     if rate <= 0:
         return s
     sub = {"A": "CGT", "C": "AGT", "G": "ACT", "T": "ACG"}

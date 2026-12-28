@@ -818,7 +818,7 @@ int main_lift(int argc, char *argv[])
 		else if (c == 301) ref_prefix = o.arg;
 	}
 	if (argc - o.ind < 2 || ref_prefix == 0) {
-		fprintf(stderr, "Usage: ropebwt3 lift --ref-prefix=STR [-k %d -s %d -t %d -m auto] <idx.fmd> <ref.fa> [...]\n", k, stride, n_threads);
+		fprintf(stderr, "Usage: phg-ropewalk lift --ref-prefix=STR [-k %d -s %d -t %d -m auto] <idx.fmd> <ref.fa> [...]\n", k, stride, n_threads);
 		fprintf(stderr, "Builds the assembly->reference coordinate liftover (the \"second SSA\") used by\n");
 		fprintf(stderr, "`refmap --lift`. Feed the reference genome FASTA(s); anchors are shared k-mers.\n");
 		return 1;

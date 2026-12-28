@@ -5,7 +5,7 @@ are chosen, how the B73-to-founder projection and end snapping work, the extra `
 columns, and the measurements behind the defaults.
 
 **Coordinates.** 0-based, half-open `[start,end)` on the forward strand of the named
-sequence, i.e. the sequence as it appeared in the FASTA given to `ropebwt3 build`
+sequence, i.e. the sequence as it appeared in the FASTA given to `phg-ropewalk build`
 (names as in `.len.gz`, e.g. `Oh43_chr1`). This is NOT samtools' convention:
 `CTG:S-E` here is `samtools faidx CTG:S+1-E`. Strand `-` returns the reverse
 complement of the same interval (`samtools faidx -i`). Bases come back upper
@@ -23,7 +23,7 @@ header with ` clamped` (an interval that is empty after clipping is still an err
 sequence unless `-w INT`. With `--lift` the header is `>qid CONTIG:START-END:STRAND
 ref=REF:START-END`.
 
-**Entry points (`ropebwt3 isa`).** `ropebwt3 ssa -s S` keeps the suffix-array value
+**Entry points (`phg-ropewalk isa`).** `phg-ropewalk ssa -s S` keeps the suffix-array value
 of every BWT row with `(row - #sequences) % 2^S == 0`, i.e. it samples by *row*,
 which lands on effectively random text positions (mean spacing 2^S, geometric
 gaps). Inverting these (row -> sequence, offset) pairs gives exactly the entry
@@ -39,7 +39,7 @@ the `.isa` in 0.05 s; without one it derives the same entries from the `.ssa` in
 memory (6 s per run), so `isa` is worth running once per index.
 
 **Strands.** `build` stores sequence j of `.len.gz` (FASTA order) as BWT string 2j
-(forward) and 2j+1 (reverse complement); `ropebwt3 get` numbers by BWT string.
+(forward) and 2j+1 (reverse complement); `phg-ropewalk get` numbers by BWT string.
 `isa` samples forward strings only (`-2` adds the reverse ones, which `extract`
 never needs): a `-` query is the forward interval, reverse-complemented.
 

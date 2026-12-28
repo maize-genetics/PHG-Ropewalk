@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests for PAV breakpoint anchoring (`ropebwt3 chain --lift`).
+"""End-to-end tests for PAV breakpoint anchoring (`phg-ropewalk chain --lift`).
 
 Simulates a pangenome containing structural insertions that are ABSENT from the
 reference and present in a known subset of assemblies, then checks that reads
@@ -10,7 +10,7 @@ This needs the simulator's --pav-insert-* options: the churn's own insertions ar
 --churn-max (70bp) at most, below the read length, so without them no simulated
 read is ever assembly-only and this path is unreachable.
 
-Requires a built ../../ropebwt3; skipped if absent.
+Requires a built ../../phg-ropewalk; skipped if absent.
 
 Run:  pytest rnaseq_ps4g/tests/test_pav.py
 """
@@ -27,7 +27,7 @@ except ImportError:                       # allow running as a plain script
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIMDIR = os.path.join(HERE, "..", "sim")
-RB = os.path.abspath(os.path.join(HERE, "..", "..", "ropebwt3"))
+RB = os.path.abspath(os.path.join(HERE, "..", "..", "phg-ropewalk"))
 
 READ_LEN = 150
 STEP = 75
@@ -213,13 +213,13 @@ if pytest is not None:
     @pytest.fixture(scope="module")
     def env(tmp_path_factory):
         if not os.access(RB, os.X_OK):
-            pytest.skip("ropebwt3 not built at %s; run make" % RB)
+            pytest.skip("phg-ropewalk not built at %s; run make" % RB)
         return build_pav_sim(str(tmp_path_factory.mktemp("pav")))
 else:
     def _main():
         import tempfile
         if not os.access(RB, os.X_OK):
-            print("SKIP: ropebwt3 not built at %s" % RB); return 0
+            print("SKIP: phg-ropewalk not built at %s" % RB); return 0
         with tempfile.TemporaryDirectory() as td:
             e = build_pav_sim(td)
             fails = 0

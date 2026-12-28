@@ -1,11 +1,11 @@
 ---
-name: ropebwt3-phg
-description: Use ropebwt3-phg (the maize-genetics fork of Heng Li's ropebwt3) to build or extend a pangenome FM-index from genome assemblies, build the liftover map (lift), screen assemblies with asmqc-fa / asmqc before indexing, call SNPs and indels for assemblies (asmqc-fa --gvcf, or asmqc-idx from an existing index) and flag regions where forced alignments give runs of false SNPs, align reads with refmap for GRITS (PS4G / npy output), pull sequence back out of an index with extract, and troubleshoot any of these. Use it whenever someone wants to index assemblies, add a genome to an index, check an assembly against a reference, call variants from assemblies without a whole-genome aligner, place reads on a reference through a pangenome, or asks what refmap / asmqc output means or why a build or run failed, in maize or any other species, even if they don't name the tool. Not for developing or changing the C code.
+name: phg-ropewalk
+description: Use PHG-Ropewalk (the maize-genetics fork of Heng Li's ropebwt3, formerly called ropebwt3-phg, whose command was `ropebwt3`; the command is now `phg-ropewalk`) to build or extend a pangenome FM-index from genome assemblies, build the liftover map (lift), screen assemblies with asmqc-fa / asmqc before indexing, call SNPs and indels for assemblies (asmqc-fa --gvcf, or asmqc-idx from an existing index) and flag regions where forced alignments give runs of false SNPs, align reads with refmap for GRITS (PS4G / npy output), pull sequence back out of an index with extract, and troubleshoot any of these. Use it whenever someone wants to index assemblies, add a genome to an index, check an assembly against a reference, call variants from assemblies without a whole-genome aligner, place reads on a reference through a pangenome, or asks what refmap / asmqc output means or why a build or run failed, in maize or any other species, even if they don't name the tool. Not for developing or changing the C code.
 ---
 
-# ropebwt3-phg: pangenome index, assembly QC, read placement
+# PHG-Ropewalk: pangenome index, assembly QC, read placement
 
-ropebwt3-phg is a fork of [ropebwt3](https://github.com/lh3/ropebwt3) by Heng Li (MIT licence). It stores many
+PHG-Ropewalk (formerly ropebwt3-phg) is a fork of [ropebwt3](https://github.com/lh3/ropebwt3) by Heng Li (MIT licence). It stores many
 genome assemblies in one compressed FM-index and adds, on top of the original search commands:
 `lift` (a map from every assembly to one reference), `refmap` (place reads on the reference, even reads
 that only exist in other assemblies), `asmqc-fa` / `asmqc` (fast assembly-vs-reference QC), `asmqc-fa --gvcf` / `asmqc-idx` (variant calls per
@@ -19,13 +19,14 @@ assembly FASTAs ──asmqc-fa──▶ pass list ──build_index.sh──▶ 
 
 ## Before you do anything
 
-1. **Ask for every location; never guess.** The skill has no built-in paths. Ask the user for: the ropebwt3
+1. **Ask for every location; never guess.** The skill has no built-in paths. Ask the user for: the phg-ropewalk
    binary (or where to clone and build it), the assembly FASTAs and their names, the reference assembly's
    name, the output directory (with enough disk), and for alignment the read files. Do not search the
    filesystem for these or reuse paths from another project.
-2. **Check the binary** has what the task needs (`references/building.md`, "Get and build"). The version
-   string (`ropebwt3 version`) is the upstream number and does not tell you which fork features are in.
-   The scripts read the binary from `ROPEBWT3` (or `ropebwt3` on `PATH`).
+2. **Check the binary** has what the task needs (`references/building.md`, "Get and build"). `phg-ropewalk version`
+   names PHG-Ropewalk and the upstream version it is based on (older builds print only the upstream
+   number); it does not tell you which features are in.
+   The scripts read the binary from `PHG_ROPEWALK` (the old `ROPEBWT3` is still read), else `phg-ropewalk` on `PATH`.
 3. **Check the machine.** Adding one maize assembly to an index takes about 55-65 GB RAM; run one build at a
    time. Use `nproc` and `free -g` to pick a thread count and to see whether anything else is running.
 
@@ -33,17 +34,17 @@ assembly FASTAs ──asmqc-fa──▶ pass list ──build_index.sh──▶ 
 
 | Task | Do this | Details |
 |---|---|---|
-| Screen assemblies before indexing | `ropebwt3 asmqc-fa -t T --chains b.chains.tsv REF.fa A.fa B.fa > b.qc.tsv`, then `python3 scripts/asmqc_summary.py` (repo root) | `references/assembly-qc.md` |
-| Call SNPs and indels for assemblies | `ropebwt3 asmqc-fa -t T --gvcf gvcf/ REF.fa A.fa B.fa > qc.tsv`, or from an index `ropebwt3 asmqc-idx --ref-prefix=REF -t T --gvcf gvcf/ INDEX.fmd [NAME ...] > qc.tsv` | `references/variant-calls.md` |
+| Screen assemblies before indexing | `phg-ropewalk asmqc-fa -t T --chains b.chains.tsv REF.fa A.fa B.fa > b.qc.tsv`, then `python3 scripts/asmqc_summary.py` (repo root) | `references/assembly-qc.md` |
+| Call SNPs and indels for assemblies | `phg-ropewalk asmqc-fa -t T --gvcf gvcf/ REF.fa A.fa B.fa > qc.tsv`, or from an index `phg-ropewalk asmqc-idx --ref-prefix=REF -t T --gvcf gvcf/ INDEX.fmd [NAME ...] > qc.tsv` | `references/variant-calls.md` |
 | Flag regions where aligners give runs of false SNPs | `scripts/genic-prescreen/prescreen_from_fasta.sh` or `prescreen_from_index.sh` (repo root) | `references/variant-calls.md` |
 | Build an index from assemblies | `scripts/build_index.sh KEYFILE REF_NAME OUT_PREFIX THREADS` | `references/building.md` |
 | Add assemblies to an index | `scripts/add_assembly.sh OLD_PREFIX NEW_PREFIX REF_NAME KEYFILE THREADS` | `references/building.md` |
 | Check an index | `scripts/check_index.sh INDEX.fmd REF_NAME [LIFT]` | `references/building.md` |
-| Align reads (GRITS or otherwise) | `ropebwt3 refmap --ref-prefix=REF --max-occ=-1 --lift=LIFT ...` (add `--no-tsv` when only the npy/PS4G is used) | `references/alignment.md` |
-| Get sequence out of an index | `ropebwt3 isa INDEX.fmd` once, then `ropebwt3 extract ...` | `references/alignment.md` |
+| Align reads (GRITS or otherwise) | `phg-ropewalk refmap --ref-prefix=REF --max-occ=-1 --lift=LIFT ...` (add `--no-tsv` when only the npy/PS4G is used) | `references/alignment.md` |
+| Get sequence out of an index | `phg-ropewalk isa INDEX.fmd` once, then `phg-ropewalk extract ...` | `references/alignment.md` |
 | Something failed or looks wrong | | `references/troubleshooting.md` |
 
-Script paths above are relative to this skill's directory (`.claude/skills/ropebwt3-phg/`);
+Script paths above are relative to this skill's directory (`.claude/skills/phg-ropewalk/`);
 `scripts/asmqc_summary.py` and `scripts/genic-prescreen/` are in the repository's own `scripts/` directory.
 
 ## Rules that are easy to get wrong
@@ -83,4 +84,4 @@ times and memory from the logs, and when something fails, quote the error line a
 - `references/troubleshooting.md`: failures seen in practice and how to fix them.
 
 The repository's `README.md` and `docs/` (index: `docs/README.md`) are the primary documentation; if this skill and the binary's own
-usage text (`ropebwt3 <command>` with no arguments) disagree, trust the usage text and fix the skill.
+usage text (`phg-ropewalk <command>` with no arguments) disagree, trust the usage text and fix the skill.

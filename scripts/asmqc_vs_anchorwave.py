@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agreement between `ropebwt3 asmqc-fa` output and PHGv2 AnchorWave assembly metrics
+"""Agreement between `phg-ropewalk asmqc-fa` output and PHGv2 AnchorWave assembly metrics
 (`phg calc-vcf-metrics` TSV, or the older PHG metrics CSV).
 
 Usage:

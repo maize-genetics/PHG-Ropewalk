@@ -710,7 +710,7 @@ static void q_free(ext_query_t *q)
 
 static int usage_extract(FILE *fp, const ext_opt_t *o)
 {
-	fprintf(fp, "Usage: ropebwt3 extract [options] <idx.fmd> [CONTIG:START-END[:+|-] ...]\n");
+	fprintf(fp, "Usage: phg-ropewalk extract [options] <idx.fmd> [CONTIG:START-END[:+|-] ...]\n");
 	fprintf(fp, "Extracts sequence by coordinate. Coordinates are 0-BASED, HALF-OPEN [START,END) on the\n");
 	fprintf(fp, "forward strand of the named sequence (names as in <idx.fmd>.len.gz, e.g. Oh43_chr1);\n");
 	fprintf(fp, "':-' returns the reverse complement of the same interval. Output is FASTA, '>qid' (the\n");
@@ -721,12 +721,12 @@ static int usage_extract(FILE *fp, const ext_opt_t *o)
 	fprintf(fp, "                 one header line allowed, '#' lines skipped\n");
 	fprintf(fp, "  --clamp        clip intervals to [0,contig length) instead of rejecting them\n");
 	fprintf(fp, "Index:\n");
-	fprintf(fp, "  -I FILE        entry points from `ropebwt3 isa` [<idx.fmd>.isa; if absent, derived\n");
+	fprintf(fp, "  -I FILE        entry points from `phg-ropewalk isa` [<idx.fmd>.isa; if absent, derived\n");
 	fprintf(fp, "                 in memory from <idx.fmd>.ssa]\n");
 	fprintf(fp, "  -M             load the FMD via mmap\n");
 	fprintf(fp, "  -t INT         number of threads [%d]\n", o->n_threads);
 	fprintf(fp, "Projection (reference interval -> founder assembly, the refmap liftover):\n");
-	fprintf(fp, "  --lift=FILE    `ropebwt3 lift` map; queries are then REFERENCE intervals\n");
+	fprintf(fp, "  --lift=FILE    `phg-ropewalk lift` map; queries are then REFERENCE intervals\n");
 	fprintf(fp, "  --ref-prefix=STR  reference contig name prefix, e.g. B73 (validates ref contigs)\n");
 	fprintf(fp, "  --to=ASM       target assembly (name prefix before '_') for region queries / TSV rows\n");
 	fprintf(fp, "                 without an assembly column\n");

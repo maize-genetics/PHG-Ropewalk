@@ -107,7 +107,7 @@ static void mr_print_bre(mrope_t *r, const char *fn)
 
 static int usage_build(FILE *fp, const rb3_bopt_t *opt)
 {
-	fprintf(fp, "Usage: ropebwt3 build [options] <in.fa> [...]\n");
+	fprintf(fp, "Usage: phg-ropewalk build [options] <in.fa> [...]\n");
 	fprintf(fp, "Options:\n");
 	fprintf(fp, "  Algorithm:\n");
 	fprintf(fp, "    -m NUM      batch size [7G]\n");

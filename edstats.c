@@ -89,7 +89,7 @@ void rb3_edhist_write(FILE *fp, const rb3_edhist_t *h, const char *const *asm_na
 	static const char *uname[2] = { "read", "pair" };
 	int u;
 	int32_t a;
-	fprintf(fp, "#ropebwt3 refmap --ed-hist: best edit distance (substitutions + indel bases + unaligned read bases)\n");
+	fprintf(fp, "#phg-ropewalk refmap --ed-hist: best edit distance (substitutions + indel bases + unaligned read bases)\n");
 	fprintf(fp, "#best = best over the panel; asm = best within each assembly (read x assembly); wrong = closest distinct\n");
 	fprintf(fp, "#wrong copy (best among assemblies > best+1); nbest = assemblies at the best value; NA = none within the cap\n");
 	if (asm_name) {

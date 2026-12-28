@@ -3,7 +3,7 @@
 
 Scores an aligner run against the simulator's exact oracle truth. Consumes:
   --truth    truth.tsv from sim_rnaseq.py
-  --refmap   ropebwt3 refmap per-read table (its stdout)
+  --refmap   phg-ropewalk refmap per-read table (its stdout)
   --ps4g     the PS4G file refmap wrote (--ps4g)
 
 Scored from the individual's perspective: reads are sampled from one gamete

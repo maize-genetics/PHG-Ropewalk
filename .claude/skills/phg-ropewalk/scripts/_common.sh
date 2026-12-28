@@ -3,20 +3,21 @@
 log()  { echo "[$(date '+%F %T')] $*" >&2; }
 die()  { echo "ERROR: $*" >&2; exit 1; }
 
-# The ropebwt3-phg binary: $ROPEBWT3, else `ropebwt3` on PATH.
+# The PHG-Ropewalk binary: $PHG_ROPEWALK, else $ROPEBWT3 (the pre-rename variable, still honoured as a
+# path), else `phg-ropewalk` on PATH.
 find_rb3() {
-  RB3=${ROPEBWT3:-}
-  if [ -z "$RB3" ]; then RB3=$(command -v ropebwt3 || true); fi
-  [ -n "$RB3" ] || die "ropebwt3 not found: set ROPEBWT3=/path/to/ropebwt3-phg/ropebwt3 (or put it on PATH)"
-  [ -x "$RB3" ] || die "ROPEBWT3=$RB3 is not an executable file"
+  RB3=${PHG_ROPEWALK:-${ROPEBWT3:-}}
+  if [ -z "$RB3" ]; then RB3=$(command -v phg-ropewalk || true); fi
+  [ -n "$RB3" ] || die "phg-ropewalk not found: set PHG_ROPEWALK=/path/to/PHG-Ropewalk/phg-ropewalk (or put it on PATH)"
+  [ -x "$RB3" ] || die "PHG_ROPEWALK=$RB3 is not an executable file"
 }
 
-# need_cmds CMD...: fail unless every subcommand is listed by `ropebwt3` with no arguments.
+# need_cmds CMD...: fail unless every subcommand is listed by `phg-ropewalk` with no arguments.
 need_cmds() {
   local listing c
   listing=$("$RB3" 2>&1 || true)
   for c in "$@"; do
-    grep -qE "^ +$c +" <<< "$listing" || die "this ropebwt3 ($RB3) has no '$c' command: it is too old or not the ropebwt3-phg fork; rebuild it (see references/building.md)"
+    grep -qE "^ +$c +" <<< "$listing" || die "this binary ($RB3) has no '$c' command: it is too old or not PHG-Ropewalk (formerly ropebwt3-phg); rebuild it (see references/building.md)"
   done
 }
 

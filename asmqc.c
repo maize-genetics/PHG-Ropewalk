@@ -1390,7 +1390,7 @@ static int qc_gvcf_finish(qc_ctx_t *q)
 		fprintf(fp, "##INFO=<ID=END,Number=1,Type=Integer,Description=\"Stop position of the interval\">\n");
 		fprintf(fp, "##INFO=<ID=INV,Number=0,Type=Flag,Description=\"From a chain against the chromosome's dominant orientation (inversion)\">\n");
 		fprintf(fp, "##ALT=<ID=NON_REF,Description=\"Any possible alternative allele at this location\">\n");
-		fprintf(fp, "##source=ropebwt3 asmqc-fa --gvcf (anchors + AnchorWave-scored ksw2 gap alignment; syntenic chains only)\n");
+		fprintf(fp, "##source=phg-ropewalk asmqc-fa --gvcf (anchors + AnchorWave-scored ksw2 gap alignment; syntenic chains only)\n");
 		for (i = 0; i < q->sid->n_seq; ++i)
 			if (q->seq_ref[i] >= 0) fprintf(fp, "##contig=<ID=%s,length=%ld>\n", q->sid->name[i] + q->ref_plen, (long)q->sid->len[i]);
 		fprintf(fp, "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t%s\n", q->taxa[t]);
@@ -2039,8 +2039,8 @@ int main_asmqc(int argc, char *argv[])
 	while ((c = ketopt(&o, argc, argv, 1, "k:s:t:h:n:", qc_long_options)) >= 0)
 		qc_opt_parse1(&opt, c, o.arg, &n_threads, &ref_prefix);
 	if (argc - o.ind < 2 || ref_prefix == 0) {
-		fprintf(stderr, "Usage: ropebwt3 asmqc --ref-prefix=STR [options] <idx.lift> <idx.fmd.len.gz>\n");
-		fprintf(stderr, "Options (k and stride are NOT stored in the .lift; pass the values used by `ropebwt3 lift`):\n");
+		fprintf(stderr, "Usage: phg-ropewalk asmqc --ref-prefix=STR [options] <idx.lift> <idx.fmd.len.gz>\n");
+		fprintf(stderr, "Options (k and stride are NOT stored in the .lift; pass the values used by `phg-ropewalk lift`):\n");
 		qc_opt_usage(&opt, n_threads);
 		return 1;
 	}
@@ -2364,7 +2364,7 @@ int main_asmqc_fa(int argc, char *argv[])
 	while ((c = ketopt(&o, argc, argv, 1, "k:s:t:h:n:", qc_long_options)) >= 0)
 		qc_opt_parse1(&opt, c, o.arg, &n_threads, &ref_name);
 	if (argc - o.ind < 2) {
-		fprintf(stderr, "Usage: ropebwt3 asmqc-fa [options] <ref.fa> <asm1.fa> [asm2.fa ...]\n");
+		fprintf(stderr, "Usage: phg-ropewalk asmqc-fa [options] <ref.fa> <asm1.fa> [asm2.fa ...]\n");
 		fprintf(stderr, "Pairwise QC of each assembly against the reference straight from FASTA (no index build).\n");
 		fprintf(stderr, "Taxon names come from the file names (text before the first '.', '_renamed' dropped).\n");
 		fprintf(stderr, "Options:\n");
@@ -2492,8 +2492,8 @@ int main_asmqc_idx(int argc, char *argv[])
 		else qc_opt_parse1(&opt, c, o.arg, &n_threads, &ref_prefix);
 	}
 	if (argc - o.ind < 1 || ref_prefix == 0) {
-		fprintf(stderr, "Usage: ropebwt3 asmqc-idx --ref-prefix=STR [options] <idx.fmd> [taxon ...]\n");
-		fprintf(stderr, "asmqc-fa (pairwise QC, --gvcf variant calls) for assemblies inside a ropebwt3 index, no FASTA needed.\n");
+		fprintf(stderr, "Usage: phg-ropewalk asmqc-idx --ref-prefix=STR [options] <idx.fmd> [taxon ...]\n");
+		fprintf(stderr, "asmqc-fa (pairwise QC, --gvcf variant calls) for assemblies inside a phg-ropewalk index, no FASTA needed.\n");
 		fprintf(stderr, "Sequences are extracted from the FMD with <idx.fmd>.len.gz and the entry points (.isa, else derived\n");
 		fprintf(stderr, "from <idx.fmd>.ssa). Taxon = sequence name up to the first '_'. Without taxa or --lines: every\n");
 		fprintf(stderr, "taxon except the reference, in index order. Output is identical to asmqc-fa on the FASTAs the\n");

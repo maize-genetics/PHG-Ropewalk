@@ -1,15 +1,15 @@
 #!/bin/sh
 # Module 0 end-to-end (Stage 0 / baseline 5.0): build a synthetic pangenome,
-# simulate RNAseq reads with exact truth, index them, run stock ropebwt3 refmap
+# simulate RNAseq reads with exact truth, index them, run stock phg-ropewalk refmap
 # (no aligner code) with single-base PS4G, and score against the oracle.
 #
 # Usage:  sh rnaseq_ps4g/run_stage0.sh [outdir] [nreads] [error]
 #         outdir defaults to /workdir/esb33/rnaseq-stage0
-# Requires:  ropebwt3 built at the repo root (make omp=0).
+# Requires:  phg-ropewalk built at the repo root (make omp=0).
 set -e
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-RB="$REPO/ropebwt3"
+RB="$REPO/phg-ropewalk"
 SIM="$REPO/rnaseq_ps4g/sim"
 EVAL="$REPO/rnaseq_ps4g/eval"
 CHAIN="$REPO/rnaseq_ps4g/chain"
@@ -21,7 +21,7 @@ G="$OUT/genomes"
 R="$OUT/reads"
 mkdir -p "$G" "$R"
 
-[ -x "$RB" ] || { echo "build ropebwt3 first: (cd $REPO && make omp=0)"; exit 1; }
+[ -x "$RB" ] || { echo "build phg-ropewalk first: (cd $REPO && make omp=0)"; exit 1; }
 
 echo "# 1. synthetic pangenome + GFF + truth maps"
 python3 "$SIM/sim_genomes.py" --outdir "$G" --seed 7

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Genic prescreen for places where a forced (AnchorWave-style) alignment of an assembly to B73 would show runs of
-consecutive / near-consecutive SNPs, using only the fast asmqc caller's gVCF (ropebwt3 asmqc-fa / asmqc-idx --gvcf).
+consecutive / near-consecutive SNPs, using only the fast asmqc caller's gVCF (phg-ropewalk asmqc-fa / asmqc-idx --gvcf).
 
 Inputs: one asmqc gVCF (bgzipped + indexed) for one assembly vs B73, the B73 GFF3. Optional: the asmqc --chains TSV
 (context for unaligned bases), the awscore_runs binary (quick forced-alignment ESTIMATE for replacements), a peaks

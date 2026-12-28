@@ -1,7 +1,7 @@
 # LLVM's OpenMP runtime (libomp, used when building with clang -fopenmp) keeps its thread-pool and
 # per-thread state allocated until process exit, which valgrind reports as "possibly lost". These are
-# runtime internals, not ropebwt3 leaks (gcc's libgomp does not show them). Only allocations whose
-# stack passes through libomp.so are suppressed; leaks in ropebwt3 code are still reported.
+# runtime internals, not phg-ropewalk leaks (gcc's libgomp does not show them). Only allocations whose
+# stack passes through libomp.so are suppressed; leaks in phg-ropewalk code are still reported.
 {
    llvm_libomp_runtime_state
    Memcheck:Leak

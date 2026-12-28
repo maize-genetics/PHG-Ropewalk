@@ -2,7 +2,7 @@
 # Copied from grits experiments/seq-extract/simulate_pangenome.py: the fixture shared with
 # the faidx-based extractor, used (scaled down) by test/run_integration.sh section 7.
 """Simulated pangenome with known coordinate maps, the shared fixture for the two sequence-extraction
-implementations (ropebwt3 `extract` and the faidx-based extractor) and their cross-check.
+implementations (phg-ropewalk `extract` and the faidx-based extractor) and their cross-check.
 
 A random reference "B73" (chromosomes chr1..chrN, with a repeated "TE" element inserted at several
 places so some sequence is multi-copy) and F founders derived from it by SNPs, small indels (1-20 bp)
@@ -10,8 +10,8 @@ and large indels (0.5-5 kb; large insertions are either random sequence or a cop
 Every edit is recorded, so the exact reference -> founder coordinate map is known.
 
 Outputs (in --out):
-  <Asm>.fa                one FASTA per assembly, sequences named <Asm>_<chr> (ropebwt3 --ref-prefix style)
-  pangenome.fa            all assemblies concatenated (input for `ropebwt3 build`)
+  <Asm>.fa                one FASTA per assembly, sequences named <Asm>_<chr> (phg-ropewalk --ref-prefix style)
+  pangenome.fa            all assemblies concatenated (input for `phg-ropewalk build`)
   maps/<Asm>_<chr>.npy    int64 [ref_len + 1]: founder position of each reference position, -1 where the
                           reference base is deleted in the founder; index ref_len = founder length
   direct_queries.tsv      qid, contig, start, end, strand (0-based half-open, + or -) on any assembly,

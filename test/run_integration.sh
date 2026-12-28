@@ -1,16 +1,16 @@
 #!/bin/bash
-# End-to-end integration test for `ropebwt3 refmap`, including the new
+# End-to-end integration test for `phg-ropewalk refmap`, including the new
 # --ps4g/--npy/--label-bed outputs. Builds a tiny synthetic pangenome index
 # (docs/examples/pangenome.fa) and checks refmap's output against values
 # captured from a known-good run; see docs/examples/refmap.out for the
 # original (pre-PS4G) golden output this reuses.
 #
 # Run via `make test` from the repository root, or directly as
-# `cd test && ./run_integration.sh` after `make` has built ../ropebwt3.
+# `cd test && ./run_integration.sh` after `make` has built ../phg-ropewalk.
 set -u
 cd "$(dirname "$0")"
 
-RB=../ropebwt3
+RB=../phg-ropewalk
 DIR=../docs/examples
 TMP=tmp
 # valgrind: ignore LLVM libomp runtime state (clang builds); see valgrind-libomp.supp

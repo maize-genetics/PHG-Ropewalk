@@ -3,7 +3,7 @@
 > New to asmqc? Read the user guide first: [asmqc-guide.md](asmqc-guide.md). This page is the technical
 > reference (method, columns, validation, options).
 
-`ropebwt3 asmqc` and `ropebwt3 asmqc-fa` compare genome assemblies with a reference (e.g. B73) and report
+`phg-ropewalk asmqc` and `phg-ropewalk asmqc-fa` compare genome assemblies with a reference (e.g. B73) and report
 the same kind of numbers PHGv2 computes from an AnchorWave alignment — mapped / identical / deleted /
 inserted bp, SNPs, indels — plus structural flags (low coverage, inversions, sequence on other chromosomes
 or unplaced scaffolds). The intended use is to **screen candidate assemblies before building a pangenome
@@ -23,18 +23,18 @@ k-mers at a fixed stride are tabulated once per run; each assembly is scanned fo
 and the sequence between anchors is aligned.
 
 ```
-ropebwt3 asmqc-fa -t 24 [--chains chains.tsv] [--variants variants.tsv] B73.fa line1.fa line2.fa ... > qc.tsv
+phg-ropewalk asmqc-fa -t 24 [--chains chains.tsv] [--variants variants.tsv] B73.fa line1.fa line2.fa ... > qc.tsv
 ```
 
 Line names come from the FASTA file names (text before the first `.`, `_renamed` dropped). Sequence
 names may be `chr1`, `chr01`, `Chr1` or `<line>_chr1`; chromosomes are matched by number.
 
 **`asmqc` — from an existing panel index's liftover map (anchors only).** Uses the `.lift` built by
-`ropebwt3 lift`; gives the structural metrics in seconds for every assembly already in an index, but no
+`phg-ropewalk lift`; gives the structural metrics in seconds for every assembly already in an index, but no
 base-level numbers (no SNPs).
 
 ```
-ropebwt3 asmqc --ref-prefix=B73 -k 100 -s 200 -t 16 index.lift index.fmd.len.gz > qc.tsv
+phg-ropewalk asmqc --ref-prefix=B73 -k 100 -s 200 -t 16 index.lift index.fmd.len.gz > qc.tsv
 ```
 
 `-k` and `-s` must match the values the `.lift` was built with (they are not stored in the file).
@@ -120,8 +120,8 @@ B97 gives 22.4 M SNPs where an older metrics CSV for B97 gives 18.9 M.
 
 ## Options
 
-`ropebwt3 asmqc --ref-prefix=STR [options] <idx.lift> <idx.fmd.len.gz>` (from `ropebwt3 asmqc` with no arguments).
-The `-k` and `-s` values are not stored in the `.lift`: pass the ones `ropebwt3 lift` was built with.
+`phg-ropewalk asmqc --ref-prefix=STR [options] <idx.lift> <idx.fmd.len.gz>` (from `phg-ropewalk asmqc` with no arguments).
+The `-k` and `-s` values are not stored in the `.lift`: pass the ones `phg-ropewalk lift` was built with.
 
 | Option | Meaning [default] |
 |---|---|
