@@ -1383,6 +1383,38 @@ check_eq "301 hits: the PS4G event carries all 101 gametes (dedup before the 256
 check_eq "301 hits: the same PS4G with --original-hit-order" \
 	"$(diff <(grep -v '^#Command' "$TMP/many.ps4g") <(grep -v '^#Command' "$TMP/many_orig.ps4g") >/dev/null && echo same)" "same"
 
+# --- 22. many assemblies (100 and 300; tiny contigs): nothing is capped at 64 or 256 ---
+# Every assembly = the 2 kb reference with a 100 bp insertion at 1000. Reads: q_ref (reference
+# sequence, in every assembly) and q_ins (across the insertion: every assembly, not the reference).
+# Before the fixes: lift located at most 64 copies of an anchor (100 assemblies: 1512 of 4000 lift
+# points; 300: 315 of 12000, and q_ins placed 100 bp off); PS4G events were capped at 256 gametes;
+# --ed-stats located 64 copies (assemblies NA, flag L).
+cat > "$TMP/mkmany.awk" <<'AWK'
+function r(n,  s,i){s="";for(i=0;i<n;i++)s=s substr("ACGT",int(rand()*4)+1,1);return s}
+BEGIN{srand(7); g=r(2000); ins=r(100); a=substr(g,1,1000) ins substr(g,1001)
+	print ">REF_chr1" > ref; print g > ref; print ">REF_chr1"; print g
+	for(i=0;i<N;i++){printf(">A%03d_c1\n",i); print a}
+	printf(">q_ref\n%s\n>q_ins\n%s\n", substr(g,501,150), substr(a,951,150)) > reads}
+AWK
+lift_npt() { od -An -t d8 -j 13 -N 8 "$1" | tr -d ' '; } # LIFT\1 header: magic(5) n_seq(8) n_pt(8)
+for N in 100 300; do
+	M="$TMP/many$N"
+	awk -v N=$N -v ref="$M.ref.fa" -v reads="$M.q.fa" -f "$TMP/mkmany.awk" > "$M.fa"
+	"$RB" build -d -o "$M.fmd" "$M.fa" >/dev/null 2>&1
+	"$RB" ssa -s8 -o "$M.fmd.ssa" "$M.fmd" >/dev/null 2>&1
+	awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$M.fa" | gzip > "$M.fmd.len.gz"
+	"$RB" lift --ref-prefix=REF -k 31 -s 50 -t2 -o "$M.lift" "$M.fmd" "$M.ref.fa" 2>/dev/null
+	check_eq "$N assemblies: lift keeps every anchor in every assembly (40 x $N points)" "$(lift_npt "$M.lift")" "$((40 * N))"
+	"$RB" refmap --ref-prefix=REF --lift="$M.lift" --max-locate=1000 --ps4g="$M.ps4g" --ed-stats="$M.ed.tsv" -t2 \
+		"$M.fmd" "$M.q.fa" > "$M.tsv" 2>/dev/null
+	check_eq "$N assemblies: q_ref EXACT, q_ins PLACED at the insertion with $N carriers" \
+		"$(cut -f1,3,4,6,8 "$M.tsv" | tr '\t\n' ' ;')" "q_ref EXACT 0 REF_chr1 500;q_ins PLACED $N REF_chr1 950;"
+	check_eq "$N assemblies: PS4G events carry every gamete ($((N + 1)) for q_ref, $N for q_ins)" \
+		"$(grep -v '^#' "$M.ps4g" | awk -F'\t' 'NR>1{printf "%d,", split($1,a,",")}')" "$((N + 1)),$N,"
+	check_eq "$N assemblies: --ed-stats finds q_ref in every assembly (best 0, n_best $((N + 1)), no flag L)" \
+		"$(awk -F'\t' '$1=="q_ref"{na=0; for(i=8;i<=NF;i++) if($i!="0") na++; print $3, $4, $6, na}' "$M.ed.tsv")" "0 $((N + 1)) . 0"
+done
+
 # --- memory safety, if valgrind is available ---
 if command -v valgrind >/dev/null 2>&1; then
 	valgrind --error-exitcode=99 --leak-check=full -q \
