@@ -207,26 +207,27 @@ else
 fi
 
 # --- 4. --target-hits: stop once N PLACED/EXACT records are written ---
-# NOTE on exact counts below: the outer read/process/write pipeline
-# (kt_pipeline) always runs with 2 scheduling workers regardless of -t (-t only
-# controls the per-batch compute parallelism inside each step), and its
-# worker-ordering rule guarantees round N+1's read can start as soon as round
-# N leaves its read step -- i.e. before round N's write has updated the hit
-# counter. With -K set small enough to force ~1 record per round, this makes
-# the overshoot an exact, deterministic "+1 record" every time (verified by
-# running the same case 5x and getting an identical count each time), not a
-# vague "a few more". `-t1` doesn't remove this overshoot (it's not about
-# compute threading) but is used below anyway for a clean, singlethreaded run.
+# The outer read/process/write pipeline (kt_pipeline) has 2 scheduling workers whatever -t is, so the
+# next batch can be read before the previous one's write updates the hit counter: refmap stops a
+# little after the target, by a number of records that depends on scheduling. The checks below
+# therefore ask for what is guaranteed: at least the target is written, the rows are a prefix of the
+# input in input order, and the run stops well before the end of the input. (They used to pin an
+# exact "+1 record" overshoot, which holds on an idle machine but is not guaranteed.)
+prefix_of() { # prefix_of <names written, comma-terminated> <all names, comma-terminated>: "yes" if a prefix
+	case "$2" in "$1"*) echo yes;; *) echo "no ($1)";; esac
+}
 
 # 4a. PLACED counts toward the target too, not just EXACT (existing fixture:
-# ins_query=PLACED, ins_query_rc=PLACED, ref_query=EXACT, in that file order).
+# ins_query=PLACED, ins_query_rc=PLACED, ref_query=EXACT, ins_query_1snp, unrelated, in that file order).
 "$RB" refmap --ref-prefix=B73 --walk --target-hits=2 -K 1 -t1 "$IDX" "$DIR/queries.fa" \
 	> "$TMP/target2.tsv" 2>"$TMP/target2.log"
 check_eq "refmap exits 0 (--target-hits=2)" "$?" "0"
-check_eq "target-hits=2: exactly 3 rows (2 PLACED to hit the target + 1 deterministic overshoot record)" \
-	"$(wc -l < "$TMP/target2.tsv" | tr -d ' ')" "3"
-check_eq "target-hits=2: stops right after ref_query, never reaches ins_query_1snp/unrelated" \
-	"$(cut -f1 "$TMP/target2.tsv" | tr '\n' ',')" "ins_query,ins_query_rc,ref_query,"
+check_eq "target-hits=2: the two PLACED rows come first (the target is reached)" \
+	"$(head -2 "$TMP/target2.tsv" | cut -f1,3 | tr '\t\n' ':,')" "ins_query:PLACED,ins_query_rc:PLACED,"
+check_eq "target-hits=2: rows are a prefix of the input, in input order" \
+	"$(prefix_of "$(cut -f1 "$TMP/target2.tsv" | tr '\n' ',')" "ins_query,ins_query_rc,ref_query,ins_query_1snp,unrelated,")" "yes"
+check_eq "target-hits=2: stops before the end of the input (at most 2 records past the target)" \
+	"$(awk 'END{print (NR >= 2 && NR <= 4)? "yes" : "no (" NR " rows)"}' "$TMP/target2.tsv")" "yes"
 
 # 4b. Tight, hand-computed fixture: 30 records alternating a known-EXACT 60bp
 # chunk (e1..e15, lifted from pangenome.fa's B73_chr1) and the known-UNPLACED
@@ -234,21 +235,23 @@ check_eq "target-hits=2: stops right after ref_query, never reaches ins_query_1s
 EXACT_SEQ=$(awk 'NR==2' "$DIR/pangenome.fa")
 JUNK_SEQ=$(awk '/^>unrelated/{getline; print}' "$DIR/queries.fa")
 : > "$TMP/target_hits.fa"
+ALL30=
 for i in $(seq 1 15); do
 	printf '>e%d\n%s\n' "$i" "$EXACT_SEQ" >> "$TMP/target_hits.fa"
 	printf '>u%d\n%s\n' "$i" "$JUNK_SEQ" >> "$TMP/target_hits.fa"
+	ALL30="${ALL30}e$i,u$i,"
 done
 
 "$RB" refmap --ref-prefix=B73 --walk --target-hits=5 -K 10 -t1 "$IDX" "$TMP/target_hits.fa" \
 	> "$TMP/target5.tsv" 2>"$TMP/target5.log"
 check_eq "refmap exits 0 (--target-hits=5, new fixture)" "$?" "0"
-check_eq "target-hits=5: exactly 10 rows (5th EXACT is record 9; +1 deterministic overshoot = record 10)" \
-	"$(wc -l < "$TMP/target5.tsv" | tr -d ' ')" "10"
-check_eq "target-hits=5: rows are e1,u1,...,e5,u5 in order, nothing from e6/u6 onward" \
-	"$(cut -f1 "$TMP/target5.tsv" | tr '\n' ',')" "e1,u1,e2,u2,e3,u3,e4,u4,e5,u5,"
-check_eq "target-hits=5: all 5 EXACT rows are actually status EXACT" \
+check_eq "target-hits=5: rows are a prefix of e1,u1,e2,u2,... (input order)" \
+	"$(prefix_of "$(cut -f1 "$TMP/target5.tsv" | tr '\n' ',')" "$ALL30")" "yes"
+check_eq "target-hits=5: at least the first 9 records (5th EXACT = record 9), and stops well before the 30th" \
+	"$(awk 'END{print (NR >= 9 && NR <= 20)? "yes" : "no (" NR " rows)"}' "$TMP/target5.tsv")" "yes"
+check_eq "target-hits=5: all EXACT-chunk rows are actually status EXACT" \
 	"$(awk -F'\t' '$1 ~ /^e/{print $3}' "$TMP/target5.tsv" | sort -u | tr '\n' ',')" "EXACT,"
-check_eq "target-hits=5: all 5 junk rows are actually status UNPLACED (not filtered out)" \
+check_eq "target-hits=5: all junk rows are actually status UNPLACED (not filtered out)" \
 	"$(awk -F'\t' '$1 ~ /^u/{print $3}' "$TMP/target5.tsv" | sort -u | tr '\n' ',')" "UNPLACED,"
 
 # 4c. Shortfall: requesting more PLACED/EXACT than exist must not error, must

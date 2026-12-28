@@ -914,7 +914,7 @@ int main_extract(int argc, char *argv[])
 			ret = 1; goto end_extract;
 		}
 		ctx.gtab = rb3_gtab_build(ctx.sid);
-		ctx.ridx = rb3_lift_ridx_build(ctx.lift, ctx.gtab->sid2g, ctx.gtab->n_gamete);
+		ctx.ridx = rb3_lift_ridx_build_mt(ctx.lift, ctx.gtab->sid2g, ctx.gtab->n_gamete, opt.n_threads); // same index for any -t
 		if (opt.to_asm && rb3_gtab_find(ctx.gtab, opt.to_asm) < 0) {
 			fprintf(stderr, "ERROR: --to '%s' is not an assembly in the index\n", opt.to_asm);
 			ret = 1; goto end_extract;

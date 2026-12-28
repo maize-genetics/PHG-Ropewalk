@@ -156,7 +156,7 @@ array maps at ~93–95%); those show as notes on several lines and can usually b
 Every difference with its 1-based reference position:
 
 ```
-#asm_seq    ref_seq    pos(1-based)  type  ref|ref_len  alt|asm_len
+#asm_seq    ref_seq    pos(1-based)  type  ref|ref_len  alt|asm_len  rep_code(REP only)
 Oh43_chr10  B73_chr10  109202761     SNP   T            C
 Oh43_chr10  B73_chr10  109205101     INS   0            30
 Oh43_chr10  B73_chr10  110913653     REP   3582         2329         2

@@ -1985,7 +1985,7 @@ static int qc_opt_parse1(qc_opt_t *opt, int c, const char *arg, int *n_threads, 
 	else if (c == 310) {
 		qc_var_fp = fopen(arg, "w");
 		if (qc_var_fp == 0) { fprintf(stderr, "ERROR: cannot write '%s'\n", arg); exit(1); }
-		fprintf(qc_var_fp, "#asm_seq\tref_seq\tpos(1-based)\ttype\tref|ref_len\talt|asm_len\n");
+		fprintf(qc_var_fp, "#asm_seq\tref_seq\tpos(1-based)\ttype\tref|ref_len\talt|asm_len\trep_code(REP only)\n");
 	}
 	else if (c == 311) qc_gvcf_dir = (char*)arg;
 	else if (c == 312) qa_homo_on = 1;
