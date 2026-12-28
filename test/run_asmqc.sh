@@ -145,8 +145,12 @@ check "$( [ $? = 0 ] && cmp -s "$TMP/idx.tsv" "$TMP/idx_xi.tsv" && cmp -s "$TMP/
 "$RB" asmqc-idx --ref-prefix=REF -t 2 --isa "$TMP/pair_lookup.isa" --gvcf "$TMP/gvcf_isa" "$TMP/pair.fmd" > "$TMP/idx_isa.tsv" 2>/dev/null
 check "$( [ $? = 0 ] && cmp -s "$TMP/idx_xi.tsv" "$TMP/idx_isa.tsv" && cmp -s "$TMP/gvcf_xi/CAND.g.vcf" "$TMP/gvcf_isa/CAND.g.vcf" && echo 1 || echo 0)" \
 	"asmqc-idx --isa (old name, alias): identical to --extract-index"
-"$RB" asmqc-idx --ref-prefix=REF -t 2 --extract-index /nonexistent.isa "$TMP/pair.fmd" > /dev/null 2>&1
+"$RB" asmqc-idx --ref-prefix=REF -t 2 --extract-index /nonexistent.isa "$TMP/pair.fmd" > /dev/null 2> "$TMP/idx_noxi.log"
 check "$( [ $? != 0 ] && echo 1 || echo 0)" "asmqc-idx --extract-index with a missing file is an error"
+check "$(grep -c "ERROR:.*'/nonexistent.isa'" "$TMP/idx_noxi.log")" "asmqc-idx --extract-index with a missing file: the error names the file"
+# the alias must reach the same code: an ignored --isa would silently fall back to the .ssa
+"$RB" asmqc-idx --ref-prefix=REF -t 2 --isa /nonexistent.isa "$TMP/pair.fmd" > /dev/null 2> "$TMP/idx_noisa.log"
+check "$( [ $? != 0 ] && grep -q "ERROR:.*'/nonexistent.isa'" "$TMP/idx_noisa.log" && echo 1 || echo 0)" "asmqc-idx --isa (alias) with a missing file is the same error"
 check "$( [ "$("$RB" asmqc-idx 2>&1 | grep -c -- '--isa')" = 0 ] && echo 1 || echo 0)" "asmqc-idx help lists --extract-index, not the old --isa"
 "$RB" asmqc-idx --ref-prefix=REF -t 2 "$TMP/pair.fmd" NOSUCH > /dev/null 2>&1
 check "$( [ $? != 0 ] && echo 1 || echo 0)" "asmqc-idx: an unknown taxon is an error"

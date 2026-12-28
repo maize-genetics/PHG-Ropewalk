@@ -873,6 +873,10 @@ check_eq "extract --extract-index FILE (separate argument): same output" "$(cmp 
 "$RB" extract -I /nonexistent.isa "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_noI.log"
 check_eq "extract -I missing file -> exit 1" "$?" "1"
 check_eq "extract -I missing file -> error names the file" "$(grep -c "ERROR:.*'/nonexistent.isa'" "$TMP/ext_noI.log")" "1"
+# the long form must reach the same code: with no <idx>.isa here, an ignored option would silently fall back to the .ssa
+"$RB" extract --extract-index=/nonexistent.isa "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_noxi.log"
+check_eq "extract --extract-index missing file -> exit 1" "$?" "1"
+check_eq "extract --extract-index missing file -> error names the file" "$(grep -c "ERROR:.*'/nonexistent.isa'" "$TMP/ext_noxi.log")" "1"
 mv "$TMP/moved.isa" "$IDX.isa"
 check_eq "get is unchanged: sequence 0 is B73_chr1" "$("$RB" get "$IDX" 0 2>/dev/null | tail -1)" "$(fa_seq "$FA" B73_chr1)"
 check_eq "get is unchanged: sequence 1 is its reverse complement" "$("$RB" get "$IDX" 1 2>/dev/null | tail -1)" "$(fa_seq "$FA" B73_chr1 | rev | tr ACGT TGCA)"
@@ -1020,6 +1024,7 @@ check_eq "junction: '-' strand, deletion containing m (Inv: reference 9000 = fou
 
 "$RB" extract -I "$TMP/inv.fmd.isa" "$IDX" B73_chr1:0-5 > /dev/null 2>"$TMP/ext_wrongisa.log"
 check_eq "extract: an .isa from another index is rejected" "$(grep -c 'not built from this index' "$TMP/ext_wrongisa.log")" "1"
+check_eq "extract: the wrong-index error names build-extract-index" "$(grep -c 'ERROR:.*build-extract-index' "$TMP/ext_wrongisa.log")" "1"
 
 # the shared simulated fixture (simulate_pangenome.py), scaled down: SNPs, small and
 # large indels, a multi-copy element; needs numpy for the simulator and the checker

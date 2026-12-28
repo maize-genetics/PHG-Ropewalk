@@ -906,7 +906,7 @@ int main_extract(int argc, char *argv[])
 			}
 		}
 		if (rb3_isa_check_fmi(ctx.isa, &ctx.f) < 0) {
-			fprintf(stderr, "ERROR: the entry points were not built from this index's .ssa\n");
+			fprintf(stderr, "ERROR: the position lookup (.isa) was not built from this index's .ssa; rebuild it with `phg-ropewalk build-extract-index %s`\n", argv[o.ind]);
 			ret = 1; goto end_extract;
 		}
 		for (k = 0; k < ctx.sid->n_seq; ++k)

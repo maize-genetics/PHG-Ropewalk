@@ -2520,8 +2520,10 @@ int main_asmqc_idx(int argc, char *argv[])
 	rb3_fmi_restore(&f, argv[o.ind], use_mmap);
 	if (f.e == 0 && f.r == 0) { fprintf(stderr, "ERROR: failed to load the FM-index '%s'\n", argv[o.ind]); return 1; }
 	if (f.acc[1] != sid->n_seq * 2) { fprintf(stderr, "ERROR: the index has %ld strings but .len.gz lists %ld sequences\n", (long)f.acc[1], (long)sid->n_seq); return 1; }
-	if (isa_fn) isa = rb3_isa_restore(isa_fn);
-	else {
+	if (isa_fn) {
+		isa = rb3_isa_restore(isa_fn);
+		if (isa == 0) { fprintf(stderr, "ERROR: failed to read the position lookup '%s' given with --extract-index (missing, truncated, or not written by `phg-ropewalk build-extract-index`)\n", isa_fn); return 1; }
+	} else {
 		FILE *fp;
 		strcat(strcpy(buf, argv[o.ind]), ".isa");
 		if ((fp = fopen(buf, "rb")) != 0) { fclose(fp); isa = rb3_isa_restore(buf); }
