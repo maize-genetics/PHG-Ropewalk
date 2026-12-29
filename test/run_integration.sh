@@ -177,6 +177,20 @@ else
 	echo "SKIP: label column check needs python3 to locate the .npy data offset" >&2
 fi
 
+# a second parent that is not in the index: the row is skipped with a warning, not read as homozygous
+printf 'chr1\t0\t100\tB73\nchr1\t200\t400\tKi3\tMo17x\n' > "$TMP/labels_typo.bed"
+"$RB" refmap --ref-prefix=B73 --walk --npy "$TMP/labeled_typo.npy" --label-bed "$TMP/labels_typo.bed" -t1 "$IDX" "$DIR/queries.fa" \
+	> /dev/null 2>"$TMP/labeled_typo.log"
+check_eq "refmap exits 0 (--label-bed, misspelled second parent)" "$?" "0"
+check_line_in "--label-bed: misspelled second parent is reported" "$TMP/labeled_typo.log" \
+	"WARNING: --label-bed: sample 'Mo17x' not found in the index; skipped"
+if [ -n "$hdr_len" ]; then # same shape as labeled.npy, so the same data offset
+	t0=$(od -An -td4 -j $(( hdr_len + (0*9+7)*4 )) -N8 "$TMP/labeled_typo.npy" | xargs)
+	t1=$(od -An -td4 -j $(( hdr_len + (1*9+7)*4 )) -N8 "$TMP/labeled_typo.npy" | xargs)
+	check_eq "npy: bin0 keeps its homozygous labels next to a skipped row" "$t0" "0 0"
+	check_eq "npy: bin1 is unlabeled (-1,-1) when its row's second parent is misspelled" "$t1" "-1 -1"
+fi
+
 # --- optional deeper check: load with numpy if any interpreter on this box has it ---
 NPY_PY=""
 for cand in python3 /home/zrm22/mambaforge/envs/ml-impute-env/bin/python /home/zrm22/mambaforge/envs/phg-ml/bin/python; do
@@ -209,6 +223,38 @@ if [ -n "$NPY_PY" ]; then
 	fi
 else
 	echo "SKIP: verify_ps4g_npy.py needs a python3 with numpy" >&2
+fi
+
+# --- 3b. an output that cannot be written: ERROR on stderr and a nonzero exit ---
+check_write_err() { # check_write_err <desc> <expected ERROR line> <phg-ropewalk arguments...>
+	local desc="$1" want="$2" rc
+	shift 2
+	"$RB" "$@" > /dev/null 2>"$TMP/write_err.log"
+	rc=$?
+	check_eq "$desc: exits nonzero" "$([ $rc -ne 0 ] && echo yes || echo no)" "yes"
+	check_line_in "$desc: ERROR line" "$TMP/write_err.log" "$want"
+}
+WEQ="-t1 $IDX $DIR/queries.fa"
+check_write_err "refmap --npy in a missing directory" "ERROR: failed to write numpy file '$TMP/no_dir/x.npy'" \
+	refmap --ref-prefix=B73 --walk --npy "$TMP/no_dir/x.npy" $WEQ
+check_write_err "refmap --ps4g in a missing directory" "ERROR: failed to write PS4G file '$TMP/no_dir/x.ps4g'" \
+	refmap --ref-prefix=B73 --walk --ps4g "$TMP/no_dir/x.ps4g" $WEQ
+check_write_err "chain --ps4g in a missing directory" "ERROR: failed to write PS4G file '$TMP/no_dir/x.ps4g'" \
+	chain --ref-prefix=B73 --ps4g "$TMP/no_dir/x.ps4g" $WEQ
+mkdir -p "$TMP/side.npy.bins.tsv" "$TMP/side_ed.npy.cols.tsv" # a directory in the sidecar's place: only the sidecar fails
+check_write_err "refmap --npy, bins.tsv not writable" "ERROR: failed to write numpy sidecar file '$TMP/side.npy.bins.tsv'" \
+	refmap --ref-prefix=B73 --walk --npy "$TMP/side.npy" $WEQ
+check_eq "the npy and the other sidecar are still written" \
+	"$(cmp -s "$TMP/side.npy" "$TMP/out.npy" && cmp -s "$TMP/side.npy.gametes.tsv" "$TMP/out.npy.gametes.tsv" && echo same)" "same"
+check_write_err "refmap --ed-hist in a missing directory" "ERROR: failed to write --ed-hist '$TMP/no_dir/x.hist'" \
+	refmap --ref-prefix=B73 --walk --ed-hist="$TMP/no_dir/x.hist" $WEQ
+check_write_err "refmap --ed-stats .npy, cols.tsv not writable" "ERROR: failed to write --ed-stats column file '$TMP/side_ed.npy.cols.tsv'" \
+	refmap --ref-prefix=B73 --walk --ed-stats="$TMP/side_ed.npy" $WEQ
+if [ -c /dev/full ] && [ -w /dev/full ]; then # Linux: every write fails with ENOSPC
+	for o in --ps4g --ps4g-per-read --ed-stats --ed-hist; do
+		check_write_err "refmap $o on a full disk" "ERROR: failed to write '/dev/full' (write error; disk full?)" \
+			refmap --ref-prefix=B73 --walk $o=/dev/full $WEQ
+	done
 fi
 
 # --- 4. --target-hits: stop once N PLACED/EXACT records are written ---

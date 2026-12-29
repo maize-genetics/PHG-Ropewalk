@@ -335,6 +335,35 @@ static void test_bed_contig_resolution(const char *outdir)
 	free(sid->name[0]); free(sid->name[1]); free(sid->name); free(sid->len); free(sid);
 }
 
+// sampleB absent or empty = homozygous; present but not in the index = the row is skipped, never homozygous
+static void test_bed_second_parent(const char *outdir)
+{
+	rb3_sid_t *sid = make_sid();
+	rb3_gtab_t *g = rb3_gtab_build(sid);
+	rb3_bed_t *bed;
+	char bed_fn[512];
+	int32_t a = rb3_gtab_find(g, "B73"), b = rb3_gtab_find(g, "A");
+	FILE *fp;
+	snprintf(bed_fn, sizeof(bed_fn), "%s/bed_second_parent.bed", outdir);
+	fp = fopen(bed_fn, "w");
+	fprintf(fp, "chr1\t0\t100\tB73\n");
+	fprintf(fp, "chr1\t100\t200\tB73\t\n");
+	fprintf(fp, "chr1\t200\t300\tB73\tA\n");
+	fprintf(fp, "chr1\t300\t400\tB73\tAx\n");
+	fclose(fp);
+
+	bed = rb3_bed_read(bed_fn, g, sid, "B73");
+	CHECK(a >= 0 && b >= 0 && a != b, "bed sampleB: both samples are in the fixture");
+	CHECK(bed && bed->n_r == 3, "bed sampleB: the row with an unknown sampleB is skipped");
+	CHECK(bed && bed->n_r >= 1 && bed->r[0].gA == a && bed->r[0].gB == a, "bed sampleB: omitted = homozygous");
+	CHECK(bed && bed->n_r >= 2 && bed->r[1].gA == a && bed->r[1].gB == a, "bed sampleB: empty = homozygous");
+	CHECK(bed && bed->n_r >= 3 && bed->r[2].gA == a && bed->r[2].gB == b, "bed sampleB: known = heterozygous");
+
+	rb3_bed_destroy(bed);
+	rb3_gtab_destroy(g);
+	free_sid(sid);
+}
+
 int main(int argc, char *argv[])
 {
 	const char *outdir = argc > 1? argv[1] : "test/output";
@@ -349,6 +378,7 @@ int main(int argc, char *argv[])
 	test_acc_dedup_before_cap();
 	test_finalize(outdir);
 	test_bed_contig_resolution(outdir);
+	test_bed_second_parent(outdir);
 
 	fprintf(stderr, "test_ps4g: %d passed, %d failed\n", n_pass, n_fail);
 	return n_fail == 0? 0 : 1;

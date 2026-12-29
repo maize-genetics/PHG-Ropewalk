@@ -1,6 +1,7 @@
 #ifndef RB3_PS4G_H
 #define RB3_PS4G_H
 
+#include <stdio.h>
 #include <stdint.h>
 #include "io.h" // for rb3_sid_t
 #include "lift.h" // for rb3_lift_ridx_t (--anchor-dist-npy)
@@ -79,7 +80,9 @@ void rb3_bed_destroy(rb3_bed_t *b);
 // companion "<npy>.layout.tsv" sidecar recording the column layout is written
 // alongside the usual .bins.tsv/.gametes.tsv only when ridx is non-NULL.
 void rb3_ps4g_set_threads(int n); // threads for rb3_ps4g_npy_finalize (default 1); output does not depend on it
-void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb3_sid_t *sid,
+int rb3_ps4g_close(FILE *fp, const char *fn); // close an output file; -1 (with an error message) if a write or the close failed
+// returns 0, or -1 if any output could not be opened, written or closed (the others are still written)
+int rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb3_sid_t *sid,
 							const rb3_bed_t *bed, int npy_binary,
 							const rb3_lift_ridx_t *ridx, int64_t anchor_thresh, int32_t ref_gamete,
 							const char *ps4g_fn, const char *npy_fn, const char *cli_command);
