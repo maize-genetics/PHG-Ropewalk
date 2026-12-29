@@ -8,6 +8,10 @@ through the pangenome (`refmap`, `chain`), fast assembly QC and SNP/indel calls 
 used by the GRITS founder-imputation pipeline. The original code, licence and attribution are kept: see
 [`LICENSE.txt`](LICENSE.txt), [`NOTICE`](NOTICE) and [Citation](#cite).
 
+![PHG-Ropewalk Architecture](docs/diagrams/pangenome-architecture.svg)
+
+New to ropebwt3, or not sure what a BWT, SSA or ISA is? Start with [docs/new-to-phg-ropewalk.md](docs/new-to-phg-ropewalk.md).
+
 **How small it gets.** 88 maize genome assemblies (196.0 Gb in total, 2.2 Gb on average) compress 18.5-fold to a
 10.6 GB BWT file. Another 17.1 GB of support files allow fast access to the pangenome. For cassava, 112 assemblies
 (79.5 Gb, 710 Mb on average) compress 25.9-fold to a 3.07 GB BWT file, plus 6.9 GB of support files.

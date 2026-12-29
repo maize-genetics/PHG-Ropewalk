@@ -15,6 +15,8 @@ Contents: [Quick start](#quick-start) · [Walk-through](#walk-through-a-toy-pang
 [Paired-end](#paired-end-reads---paired) · [GRITS](#grits) · [Speed](#speed-and-memory) ·
 [Accuracy](#accuracy) · [All options](#all-options) · [Deprecated](#deprecated)
 
+![refmap pipeline with the GRITS options](diagrams/refmap-grits-pipeline.svg)
+
 ## Quick start
 
 ```sh

@@ -8,6 +8,8 @@ so the FASTA files are not needed. You can ask in two ways:
    B73 `chr1:1,000,000-1,008,000`". `extract` translates the reference interval into Oh43 with the same lift file
    that `refmap` uses, then returns Oh43's sequence.
 
+![How lift + build-extract-index + boundary snapping extracts any founder](diagrams/lift-and-extract.svg)
+
 `extract` needs a position lookup to jump straight to a place in a genome. `phg-ropewalk build-extract-index`
 builds it once per index (a sampled inverse suffix array, file `pan.fmd.isa`); see
 [Why the position lookup](#why-the-position-lookup) for what happens without it. The command was called `isa`
