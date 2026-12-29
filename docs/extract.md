@@ -83,7 +83,9 @@ contig end instead of rejecting it. Failed translations (below) are reported but
   the reference and the founder, at known positions).
 - Anchors are a few hundred bp apart, so an insertion or deletion between an anchor and the end would shift the
   translated end. `extract` therefore **snaps** each end: it aligns 64 bp of reference on each side of the end to
-  the founder near the predicted spot, and moves the end to the exact matching base. `--no-snap` turns this off.
+  the founder near the predicted spot, and moves the end to the exact matching base. If the flanks do not align
+  well enough, or align equally well in two places, the end is left at the lift's estimate; the `snap` column of
+  `--project-only` says which happened for each end. `--no-snap` turns snapping off.
 - Neighbouring intervals translated separately meet exactly, with no gap or overlap, even when the boundary falls
   inside a deletion.
 - Where the founder's copy is inverted relative to the reference, the sequence is reverse-complemented, so it

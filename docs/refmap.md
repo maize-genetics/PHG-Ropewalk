@@ -206,9 +206,11 @@ read_c  151  MULTI   0    .                             .         .  .          
   PS4G header.
 - **`--anchor-dist-npy`** adds, per founder, a **ternary read-sharing** state (`1` = match, `0` = diverged,
   `-1` = deletion relative to the reference) and the **distance to that founder's nearest lift anchor** in bp
-  (`-1` = no anchor on this reference sequence), before the two label columns. A non-matching founder within
-  `--anchor-dist-thresh` bp (2000) of an anchor is diverged, farther is a deletion. The reference's own column
-  always has distance 0, so it is never a deletion. `F.layout.tsv` records the exact column ranges.
+  (`-1` = no anchor on this reference sequence), before the two label columns. Only `1` is observed (the reads
+  support that founder); `0` and `-1` are inferred from the anchor distance, not from an alignment: a non-matching
+  founder within `--anchor-dist-thresh` bp (2000) of an anchor is called diverged, and one farther away, or with
+  no anchor at all, is called a deletion. So `-1` is a likely deletion, not a confirmed one. The reference's own
+  column always has distance 0, so it is never a deletion. `F.layout.tsv` records the exact column ranges.
 
 **Gametes.** Every sequence belongs to a *gamete*: the name up to the first `_` (`B73_chr1` -> `B73`), the same rule
 used for the `--max-occ=-1` count. Gametes are numbered 0..N-1 in sorted name order, so indices are stable across
