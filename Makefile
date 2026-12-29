@@ -86,7 +86,7 @@ test/test_errprof.o:test/test_errprof.c
 test/test_errprof:test/test_errprof.o errprof.o
 		$(CC) $(CFLAGS) $^ -o $@ $(LIBS)
 
-test/test_asmqc.o:test/test_asmqc.c asmqc.c ksw2.h lift.h io.h
+test/test_asmqc.o:test/test_asmqc.c asmqc.c rb3priv.h io.h lift.h ketopt.h kthread.h ksw2.h kalloc.h fm-index.h rld0.h mrope.h rope.h isa.h
 		$(CC) -c $(CFLAGS) $(CPPFLAGS) -I. $< -o $@
 
 # test_asmqc includes asmqc.c itself (its helpers are static), so it links asmqc.o's dependencies, not asmqc.o
@@ -124,6 +124,8 @@ depend:
 
 # DO NOT DELETE
 
+asmqc.o: asmqc.c rb3priv.h io.h lift.h ketopt.h kthread.h ksw2.h kalloc.h \
+ fm-index.h rld0.h mrope.h rope.h isa.h
 bre.o: bre.c bre.h
 build.o: build.c rb3priv.h fm-index.h rld0.h mrope.h rope.h io.h rle.h \
  bre.h ketopt.h kthread.h

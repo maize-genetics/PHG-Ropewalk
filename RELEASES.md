@@ -55,4 +55,30 @@ read `PHG_ROPEWALK` (`ROPEBWT3` still works).
 3. Merge `develop` into `master`. On pull requests into `master`, CI checks that the three agree.
 4. On the push to `master`, `.github/workflows/release.yml` builds and tests, then creates the annotated tag
    `phg-ropewalk-<version>` and a GitHub release with this file's entry as its notes (plus a Linux x86-64 binary).
-   If the tag already exists it does nothing, so merges without a version bump never release again.
+   If that version is already released it does nothing, so merges without a version bump never release again.
+
+### If a release fails part-way
+
+The workflow finds one of three states: no tag (it makes the release), tag and complete release (it does nothing), or
+tag without a complete release: missing, still a draft, or without the Linux binary. The last means a run failed after
+pushing the tag. Re-run that run from the Actions tab: it rebuilds and retests the tagged commit and adds what is
+missing. It never moves the tag and never overwrites an attached file. Until then, runs for later commits on `master`
+with the same version stop with an error that names the commit whose run to re-run.
+An upload that broke off half-way is reported as an unexpected state: delete that file on the release page, then re-run.
+
+If that run can no longer be re-run (GitHub allows it for 30 days), finish by hand on x86-64 Linux (the workflow uses
+Ubuntu 22.04, which sets the oldest glibc the binary works with):
+
+```sh
+tag=phg-ropewalk-<version>; name=$tag-linux-x86_64
+git checkout "$tag" && make clean && make && make test
+mkdir "$name" && cp phg-ropewalk LICENSE.txt NOTICE "$name/" && tar -czf "$name.tar.gz" "$name"
+sh scripts/release_info.sh notes <version> > notes.md   # then make its relative links absolute
+
+# no release yet:
+gh release create "$tag" --verify-tag --title "PHG-Ropewalk <version>" --notes-file notes.md "$name.tar.gz"
+# or, a release without the binary:
+gh release upload "$tag" "$name.tar.gz"
+# and, if it is still a draft:
+gh release edit "$tag" --draft=false
+```

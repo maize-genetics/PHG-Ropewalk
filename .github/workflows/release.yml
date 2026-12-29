@@ -1,8 +1,10 @@
 name: Release
 
 # A push to master (merging develop) creates the tag phg-ropewalk-<PRW_VERSION> and a GitHub release whose notes
-# are that version's entry in RELEASES.md. If the tag already exists, nothing is done (merges without a version
-# bump are no-ops; a release is never overwritten). Procedure: RELEASES.md, "Making a release".
+# are that version's entry in RELEASES.md. Three states: no tag yet = make the release; tag and complete release =
+# do nothing (merges without a version bump are no-ops; a release is never overwritten); tag on this very commit but
+# the release missing or incomplete (an earlier run failed part-way) = finish it, leaving the tag alone. Anything
+# else is an error. Procedure: RELEASES.md, "Making a release".
 on:
   push:
     branches: [master]
@@ -29,26 +31,70 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Version, tag, and whether it exists
+      - name: Version, tag, and what there is to do
         id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -eu
+          fail() { echo "::error::$*"; exit 1; }
           v=$(sh scripts/release_info.sh version)
           tag="phg-ropewalk-$v"
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::tag $tag already exists: nothing to release (bump PRW_VERSION in rb3priv.h for a new release)"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "will release $tag from ${GITHUB_SHA}"
+          export ASSET_NAME="$tag-linux-x86_64.tar.gz"  # exported for the --jq expression below
+
+          # the commit the tag points to on origin, empty if there is no such tag (ls-remote exits 2). An annotated
+          # tag is listed twice, the "^{}" line being the commit; a lightweight tag has the plain line only
+          rc=0
+          refs=$(git ls-remote --exit-code origin "refs/tags/$tag" "refs/tags/$tag^{}") || rc=$?
+          case "$rc" in
+            0) tag_commit=$(echo "$refs" | awk -v r="refs/tags/$tag" '$2 == r && c == "" { c = $1 } $2 == r "^{}" { c = $1 } END { print c }')
+               [ -n "$tag_commit" ] || fail "cannot read the commit of tag $tag from: $refs" ;;
+            2) tag_commit="" ;;
+            *) fail "git ls-remote failed (exit $rc): cannot tell whether tag $tag exists" ;;
+          esac
+
+          # release: none, draft or published; asset: none or uploaded (any other state is a broken upload)
+          rc=0
+          state=$(gh release view "$tag" --json isDraft,assets --jq '
+            (if .isDraft == true then "draft" elif .isDraft == false then "published" else "unknown" end) + " " +
+            ([.assets[] | select(.name == env.ASSET_NAME) | .state // "unknown"] | first // "none")
+            ' 2> "$RUNNER_TEMP/gh.err") || rc=$?
+          if [ "$rc" != 0 ]; then
+            cat "$RUNNER_TEMP/gh.err"
+            grep -qi 'release not found' "$RUNNER_TEMP/gh.err" || fail "gh release view failed (exit $rc): cannot tell whether release $tag exists"
+            state="none none"
           fi
+          case "$state" in
+            "none none"|"draft none"|"draft uploaded"|"published none"|"published uploaded") ;;
+            *) fail "release $tag is in an unexpected state (release and $ASSET_NAME: '$state'): look at it by hand" ;;
+          esac
+          release=${state% *}; asset=${state#* }
+
+          if [ -z "$tag_commit" ]; then
+            [ "$release" = none ] || fail "a release $tag exists ($release) but the tag does not: look at it by hand"
+            mode=new
+            echo "will release $tag from ${GITHUB_SHA}"
+          elif [ "$state" = "published uploaded" ]; then
+            mode=done
+            echo "::notice::tag $tag already exists: nothing to release (bump PRW_VERSION in rb3priv.h for a new release)"
+          elif [ "$tag_commit" = "$GITHUB_SHA" ]; then
+            mode=resume
+            echo "::warning::partial release found: tag $tag is on this commit, but its release is incomplete (release: $release, binary: $asset); completing it"
+          else
+            fail "the release for $tag is incomplete (release: $release, binary: $asset) and this is not the tagged commit: re-run the workflow run that created the tag, i.e. the run for commit $tag_commit, from the Actions tab; see RELEASES.md, 'If a release fails part-way'"
+          fi
+          {
+            echo "version=$v"
+            echo "tag=$tag"
+            echo "asset_name=$ASSET_NAME"
+            echo "release=$release"
+            echo "asset=$asset"
+            echo "mode=$mode"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Version agrees with RELEASES.md and README; notes entry present
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: |
           set -eu
           sh scripts/release_info.sh check
@@ -56,26 +102,26 @@ jobs:
 
       # the same build and tests as ci.yml (gcc leg): a release cannot be cut from a failing tree
       - name: Install build and test dependencies
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq zlib1g-dev valgrind
 
       - uses: actions/setup-python@v5
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         with:
           python-version: '3.11'
 
       - name: Install Python dependencies
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: python -m pip install --quiet --upgrade pip numpy pytest
 
       - name: Build
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: make -j"$(nproc)" CC=gcc
 
       - name: Version string
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: |
           set -eu
           want="PHG-Ropewalk ${{ steps.v.outputs.version }} (based on ropebwt3"
@@ -83,22 +129,22 @@ jobs:
           case "$got" in "$want"*) echo "$got" ;; *) echo "::error::version prints '$got'"; exit 1 ;; esac
 
       - name: C unit tests + end-to-end integration
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: make test CC=gcc
 
       - name: Python tests
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: python -m pytest rnaseq_ps4g/tests -q
 
       - name: Package the Linux x86-64 binary and write the release notes
-        if: steps.v.outputs.exists == 'false'
+        if: steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume'
         run: |
           set -eu
-          v="${{ steps.v.outputs.version }}"; tag="${{ steps.v.outputs.tag }}"
-          name="phg-ropewalk-$v-linux-x86_64"
+          tag="${{ steps.v.outputs.tag }}"; asset_name="${{ steps.v.outputs.asset_name }}"
+          name="${asset_name%.tar.gz}"
           mkdir "$RUNNER_TEMP/$name"
           cp phg-ropewalk LICENSE.txt NOTICE "$RUNNER_TEMP/$name/"
-          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/$name.tar.gz" "$name"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/$asset_name" "$name"
           glibc=$(objdump -T phg-ropewalk | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -n 1)
           libs=$(ldd phg-ropewalk | awk '{print $1}' | grep -v -E '^(linux-vdso|/)' | sort | tr '\n' ' ')
           base="https://github.com/${GITHUB_REPOSITORY}/blob/$tag/"
@@ -106,31 +152,56 @@ jobs:
             # relative links in RELEASES.md point into the repository: make them absolute at the tag
             sed -E "s#\]\(([^):#][^):]*)\)#](${base}\1)#g" "$RUNNER_TEMP/entry.md"
             echo
-            echo "**Linux x86-64 binary** (\`$name.tar.gz\`): built on Ubuntu 22.04 with gcc, \`-O3\` and OpenMP, no \`-march=native\`."
+            echo "**Linux x86-64 binary** (\`$asset_name\`): built on Ubuntu 22.04 with gcc, \`-O3\` and OpenMP, no \`-march=native\`."
             echo "Needs glibc $glibc or newer and these shared libraries: $libs(zlib and the GCC OpenMP runtime, libgomp)."
             echo "Generic x86-64 code except the ksw2 alignment used by \`asmqc-fa\`, \`asmqc-idx\` and \`asmqc\`, which is built with"
             echo "\`-msse4.1\` and needs a CPU with SSE4.1. On other systems (macOS, ARM, older glibc) build from source: \`make\`."
           } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-          echo "ASSET=$RUNNER_TEMP/$name.tar.gz" >> "$GITHUB_ENV"
+          echo "ASSET=$RUNNER_TEMP/$asset_name" >> "$GITHUB_ENV"
 
-      - name: Create the annotated tag and the GitHub release
-        if: steps.v.outputs.exists == 'false' && github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+      # never deletes or moves a tag, never deletes a release, never overwrites an attached file
+      - name: Create the annotated tag and the GitHub release, or complete a partial release
+        if: (steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume') && github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -eu
           v="${{ steps.v.outputs.version }}"; tag="${{ steps.v.outputs.tag }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "PHG-Ropewalk $v" "$GITHUB_SHA"
-          git push origin "refs/tags/$tag"
-          gh release create "$tag" --verify-tag --title "PHG-Ropewalk $v" --notes-file "$RUNNER_TEMP/notes.md" "$ASSET"
+          mode="${{ steps.v.outputs.mode }}"; release="${{ steps.v.outputs.release }}"; asset="${{ steps.v.outputs.asset }}"
+          export ASSET_NAME="${{ steps.v.outputs.asset_name }}"  # exported for the --jq expression below
+          case "$mode $release $asset" in
+            "new none none")
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "$tag" -m "PHG-Ropewalk $v" "$GITHUB_SHA"
+              git push origin "refs/tags/$tag" ;;
+            "resume none none"|"resume draft none"|"resume draft uploaded"|"resume published none")
+              echo "completing the release of the existing tag $tag" ;;
+            *) echo "::error::nothing done: unexpected state '$mode $release $asset'"; exit 1 ;;
+          esac
+          if [ "$release" = none ]; then
+            gh release create "$tag" --verify-tag --title "PHG-Ropewalk $v" --notes-file "$RUNNER_TEMP/notes.md" "$ASSET"
+          elif [ "$asset" = none ]; then
+            gh release upload "$tag" "$ASSET"
+          fi
+          if [ "$release" = draft ]; then
+            gh release edit "$tag" --draft=false
+          fi
+          state=$(gh release view "$tag" --json isDraft,assets --jq '
+            (if .isDraft == false then "published" else "draft" end) + " " +
+            ([.assets[] | select(.name == env.ASSET_NAME) | .state // "unknown"] | first // "none")')
+          [ "$state" = "published uploaded" ] || { echo "::error::release $tag is still incomplete (release and binary: '$state')"; exit 1; }
+          echo "release $tag is published with $ASSET_NAME"
 
       - name: Dry run (no tag, no release)
-        if: steps.v.outputs.exists == 'false' && !(github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run))
+        if: (steps.v.outputs.mode == 'new' || steps.v.outputs.mode == 'resume') && !(github.ref == 'refs/heads/master' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run))
         run: |
-          echo "dry run on ${GITHUB_REF} - would create ${{ steps.v.outputs.tag }} on ${GITHUB_SHA} and its release"
+          case "${{ steps.v.outputs.mode }}" in
+            new) echo "dry run on ${GITHUB_REF} (mode new) - would create ${{ steps.v.outputs.tag }} on ${GITHUB_SHA} and its release" ;;
+            resume) echo "dry run on ${GITHUB_REF} (mode resume) - would complete the release of the existing tag ${{ steps.v.outputs.tag }} on ${GITHUB_SHA}" ;;
+          esac
 
       - name: Show test artifacts on failure
         if: failure()
