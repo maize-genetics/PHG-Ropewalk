@@ -231,8 +231,11 @@ rb3_bed_t *rb3_bed_read(const char *fn, const rb3_gtab_t *gtab, const rb3_sid_t 
 			if (rb3_verbose >= 2) fprintf(stderr, "WARNING: --label-bed: sample '%s' not found in the index; skipped\n", fld[3]);
 			continue;
 		}
-		gB = nf >= 5 && fld[4][0]? rb3_gtab_find(gtab, fld[4]) : gA;
-		if (gB < 0) gB = gA;
+		gB = nf >= 5 && fld[4][0]? rb3_gtab_find(gtab, fld[4]) : gA; // no sampleB: homozygous
+		if (gB < 0) {
+			if (rb3_verbose >= 2) fprintf(stderr, "WARNING: --label-bed: sample '%s' not found in the index; skipped\n", fld[4]);
+			continue;
+		}
 		RB3_GROW(rb3_bed_region_t, bed->r, bed->n_r, m_r);
 		bed->r[bed->n_r].ref_sid = ref_sid;
 		bed->r[bed->n_r].start = atol(fld[1]);
@@ -377,7 +380,15 @@ static void write_npy_header(FILE *fp, int64_t rows, int64_t cols)
 	fputc('\n', fp);
 }
 
-void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb3_sid_t *sid,
+int rb3_ps4g_close(FILE *fp, const char *fn)
+{
+	int err = ferror(fp);
+	if (fclose(fp) != 0) err = 1;
+	if (err && rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write '%s' (write error; disk full?)\n", fn);
+	return err? -1 : 0;
+}
+
+int rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb3_sid_t *sid,
 							const rb3_bed_t *bed, int npy_binary,
 							const rb3_lift_ridx_t *ridx, int64_t anchor_thresh, int32_t ref_gamete,
 							const char *ps4g_fn, const char *npy_fn, const char *cli_command)
@@ -387,8 +398,9 @@ void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb
 	row_t *row = 0;
 	int64_t *gamete_total;
 	int64_t total_unique_counts = 0;
+	int ret = 0;
 
-	if ((ps4g_fn == 0 && npy_fn == 0) || acc == 0) return;
+	if ((ps4g_fn == 0 && npy_fn == 0) || acc == 0) return 0;
 
 	ev = RB3_MALLOC(ev_t, acc->n_ev);
 	for (i = 0; i < acc->n_ev; ++i) {
@@ -429,6 +441,7 @@ void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb
 		FILE *fp = fopen(ps4g_fn, "w");
 		if (fp == 0) {
 			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write PS4G file '%s'\n", ps4g_fn);
+			ret = -1;
 		} else {
 			int32_t g;
 			fprintf(fp, "#PS4G\n#version=2.0\n");
@@ -445,7 +458,7 @@ void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb
 					fprintf(fp, "%s%d", k? "," : "", acc->garena[row[i].goff + k]);
 				fprintf(fp, "\t%s\t%ld\t%ld\n", cname, (long)row[i].bin, (long)row[i].count);
 			}
-			fclose(fp);
+			if (rb3_ps4g_close(fp, ps4g_fn) < 0) ret = -1;
 		}
 	}
 
@@ -476,40 +489,50 @@ void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb
 		fp = fopen(npy_fn, "wb");
 		if (fp == 0) {
 			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write numpy file '%s'\n", npy_fn);
+			ret = -1;
 		} else {
 			write_npy_header(fp, n_row, cols);
 			fwrite(mat, sizeof(int32_t), n_row * cols, fp);
-			fclose(fp);
+			if (rb3_ps4g_close(fp, npy_fn) < 0) ret = -1;
 		}
 
 		aux_fn = RB3_MALLOC(char, strlen(npy_fn) + 16);
 		sprintf(aux_fn, "%s.bins.tsv", npy_fn);
 		fp = fopen(aux_fn, "w");
-		if (fp) { // a (contig,bin) can repeat across rows: each row is a distinct gameteSet at that bin
+		if (fp == 0) {
+			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write numpy sidecar file '%s'\n", aux_fn);
+			ret = -1;
+		} else { // a (contig,bin) can repeat across rows: each row is a distinct gameteSet at that bin
 			fprintf(fp, "row\tcontig\tbin\n");
 			for (i = 0; i < n_row; ++i)
 				fprintf(fp, "%ld\t%s\t%ld\n", (long)i, contig_suffix(sid->name[row[i].ref_sid]), (long)row[i].bin);
-			fclose(fp);
+			if (rb3_ps4g_close(fp, aux_fn) < 0) ret = -1;
 		}
 		sprintf(aux_fn, "%s.gametes.tsv", npy_fn);
 		fp = fopen(aux_fn, "w");
-		if (fp) {
+		if (fp == 0) {
+			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write numpy sidecar file '%s'\n", aux_fn);
+			ret = -1;
+		} else {
 			int32_t g;
 			fprintf(fp, "gameteIndex\tsampleName\n");
 			for (g = 0; g < gtab->n_gamete; ++g)
 				fprintf(fp, "%d\t%s\n", g, gtab->name[g]);
-			fclose(fp);
+			if (rb3_ps4g_close(fp, aux_fn) < 0) ret = -1;
 		}
 		if (ridx) { // record the widened column layout for downstream readers -- only meaningful when ridx was used
 			sprintf(aux_fn, "%s.layout.tsv", npy_fn);
 			fp = fopen(aux_fn, "w");
-			if (fp) {
+			if (fp == 0) {
+				if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write numpy sidecar file '%s'\n", aux_fn);
+				ret = -1;
+			} else {
 				fprintf(fp, "block\tstart_col\tend_col\tmeaning\n");
 				fprintf(fp, "count\t0\t%ld\tread count (or presence if npy_binary), per founder\n", (long)n_g);
 				fprintf(fp, "ternary\t%ld\t%ld\tmatch(1)/diverged(0)/deletion(-1) per founder\n", (long)n_g, (long)(2 * n_g));
 				fprintf(fp, "distance\t%ld\t%ld\tbp to nearest lift anchor per founder (-1 = no anchor)\n", (long)(2 * n_g), (long)(3 * n_g));
 				fprintf(fp, "labels\t%ld\t%ld\tgA, gB diploid training labels (-1 = unlabeled)\n", (long)(3 * n_g), (long)(3 * n_g + 2));
-				fclose(fp);
+				if (rb3_ps4g_close(fp, aux_fn) < 0) ret = -1;
 			}
 		}
 		free(aux_fn);
@@ -518,4 +541,5 @@ void rb3_ps4g_npy_finalize(rb3_ps4g_acc_t *acc, const rb3_gtab_t *gtab, const rb
 
 	free(gamete_total);
 	free(row);
+	return ret;
 }

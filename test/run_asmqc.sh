@@ -6,6 +6,7 @@
 #
 # Run via `make test` from the repository root, or `cd test && ./run_asmqc.sh` after `make`.
 set -u
+set +B # no brace expansion: bash 3.2 (macOS) applies it to the {a,b} in the Python here-documents inside "$(...)"
 cd "$(dirname "$0")"
 RB=../phg-ropewalk
 TMP=tmp_asmqc
@@ -112,7 +113,7 @@ echo CAND > "$TMP/rl/lines.txt"
 ASMQC_DIR="$TMP/gvcf" PYTHON=false "$PS/run_lines.sh" "$TMP/rl/lines.txt" "$TMP/rl/out" > "$TMP/rl/fail.log" 2>&1; rc=$?
 check "$( [ $rc != 0 ] && [ ! -e "$TMP/rl/out/CAND.done" ] && grep -qx CAND "$TMP/rl/out/failed.txt" && echo 1 || echo 0 )" \
 	"run_lines.sh: a failed line exits non-zero, writes no .done file and is listed in failed.txt"
-check "$( (. "$PS/portable.sh"; GNU_TIME=""; [ "$(timev -o /dev/null echo x)" = x ] && [ "$(printf 'a b\nc\n' | xargs_lines -n 1 echo | wc -l)" = 2 ]) && echo 1 || echo 0 )" \
+check "$( (. "$PS/portable.sh"; GNU_TIME=""; [ "$(timev -o /dev/null echo x)" = x ] && [ "$(printf 'a b\nc\n' | xargs_lines -n 1 echo | wc -l | tr -d ' ')" = 2 ]) && echo 1 || echo 0 )" \
 	"portable.sh: timev runs the command without GNU time; xargs_lines splits on newlines only"
 if command -v bcftools >/dev/null 2>&1 && $PY -c 'import numpy' 2>/dev/null; then
 	bcftools view -Oz -o "$TMP/rl/CAND.g.vcf.gz" "$TMP/gvcf/CAND.g.vcf" 2>/dev/null && bcftools index -f "$TMP/rl/CAND.g.vcf.gz"

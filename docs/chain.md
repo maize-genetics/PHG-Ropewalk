@@ -53,6 +53,7 @@ row's real reference sequence and (possibly grid-snapped) position, so a `pav:`
 row and an ordinary row landing on the same contig/bin/gameteSet are
 indistinguishable once aggregated. `--insertion-rows=ordinary` avoids the
 ambiguity by construction, since it never emits a coarse, prefix-only row.
+As with `refmap`, `chain` exits nonzero if an output file cannot be written.
 
 ## Ternary read-sharing block (`--anchor-dist-npy`)
 

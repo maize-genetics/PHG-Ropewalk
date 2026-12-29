@@ -200,6 +200,9 @@ read_c  151  MULTI   0    .                             .         .  .          
 | `--anchor-dist-npy` (with `--npy`, `--lift`) | adds `F.layout.tsv` | widens each row from (n+2) to (3n+2) columns, see below |
 | `--label-bed=F` | | fills the two label columns from a BED of known founders (`chrom start end sampleA [sampleB]`), for training on simulated reads |
 
+- If an output cannot be written, `refmap` prints an `ERROR` and exits nonzero. `--ps4g-per-read` and `--ed-stats`
+  files are opened before any read is processed, so a bad path there stops the run and no other output is completed.
+  An error found when the outputs are finished, after the reads, does not stop the others from being written.
 - `refContig` drops the assembly prefix (`B73_chr1` -> `chr1`); `refPosBinned` = position / `--bin-size` (256).
   `--npy-binary` writes presence (1) instead of read counts.
 - Assemblies are numbered in **sorted name order**, not index order: map columns through `gametes.tsv` or the
@@ -237,7 +240,8 @@ of each parent copy, -1 if unlabelled). `<npy>.bins.tsv` gives `row contig bin` 
 **Training labels (`--label-bed`).** A BED with sample names as label columns: `chrom start end sampleA [sampleB]`.
 `chrom` matches the stripped reference contig name (as in the PS4G/npy output) or, failing that, a full sequence
 name. One label column means homozygous (both label columns get the same index); a second gives the other parent.
-Bins whose start falls in no region get -1 in both columns and are for inference, not training.
+Bins whose start falls in no region get -1 in both columns and are for inference, not training. A row naming a
+sample that is not in the index (in either column) is skipped with a warning.
 
 ```
 # labels.bed

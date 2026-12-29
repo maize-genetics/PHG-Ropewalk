@@ -2014,33 +2014,41 @@ static void refmap_ed_write(pipeline_t *p, const step_t *t, int32_t j)
 
 // --ed-stats/--ed-hist: finish the .npy (header with the row count, column sidecar), write the
 // histograms, log the summary, free everything.
-static void refmap_ed_finish(pipeline_t *p)
+static int refmap_ed_finish(pipeline_t *p) // 0, or -1 if an output could not be written
 {
 	const rb3_mopt_t *o = p->opt;
 	int32_t a, n = p->ed_gtab->n_gamete;
+	int ret = 0;
 	if (p->ed_fp && p->ed_npy) {
 		char *fn = RB3_MALLOC(char, strlen(o->ed_stats_fn) + 16);
 		FILE *fp;
 		fflush(p->ed_fp);
 		if (fseek(p->ed_fp, 0, SEEK_SET) == 0) rb3_ed_npy_header(p->ed_fp, p->ed_rows, n + 2);
-		else if (rb3_verbose >= 1) fprintf(stderr, "ERROR: --ed-stats .npy is not seekable; the header is wrong\n");
+		else {
+			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: --ed-stats .npy is not seekable; the header is wrong\n");
+			ret = -1;
+		}
 		sprintf(fn, "%s.cols.tsv", o->ed_stats_fn);
-		if ((fp = fopen(fn, "w")) != 0) {
+		if ((fp = fopen(fn, "w")) == 0) {
+			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write --ed-stats column file '%s'\n", fn);
+			ret = -1;
+		} else {
 			for (a = 0; a < n; ++a) fprintf(fp, "%d\t%s\n", a, p->ed_gtab->name[a]);
 			fprintf(fp, "%d\tbest\n%d\tflags\n", n, n + 1);
-			fclose(fp);
+			if (rb3_ps4g_close(fp, fn) < 0) ret = -1;
 		}
 		free(fn);
 	}
-	if (p->ed_fp) fclose(p->ed_fp);
+	if (p->ed_fp && rb3_ps4g_close(p->ed_fp, o->ed_stats_fn) < 0) ret = -1;
 	if (ed_prof > 0) fprintf(stderr, "EDPROF reads %ld tiles %ld expanded %ld locate_calls %ld located_rows %ld\n", (long)ed_cnt[0], (long)ed_cnt[1], (long)ed_cnt[2], (long)ed_cnt[3], (long)ed_cnt[4]);
 	if (p->ed_hist) {
 		FILE *fp = fopen(o->ed_hist_fn, "w");
 		if (fp == 0) {
 			if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write --ed-hist '%s'\n", o->ed_hist_fn);
+			ret = -1;
 		} else {
 			rb3_edhist_write(fp, p->ed_hist, (const char *const*)p->ed_gtab->name, o->err_alpha);
-			fclose(fp);
+			if (rb3_ps4g_close(fp, o->ed_hist_fn) < 0) ret = -1;
 		}
 		if (rb3_verbose >= 3 && p->ed_hist->n[0] > 0) {
 			const rb3_edhist_t *h = p->ed_hist;
@@ -2055,6 +2063,7 @@ static void refmap_ed_finish(pipeline_t *p)
 		rb3_edhist_destroy(p->ed_hist);
 	}
 	rb3_gtab_destroy(p->ed_gtab);
+	return ret;
 }
 
 static void write_refmap(step_t *t)
@@ -2334,7 +2343,7 @@ static int refmap_err_calibrate(pipeline_t *p, const char *fn1, const char *fn2,
 			err_write_mf_hist(hf, "read_mf", mf_r);
 			if (nm == 2) err_write_mf_hist(hf, "pair_mf", mf_p);
 		}
-		fclose(hf);
+		if (rb3_ps4g_close(hf, o->err_hist_fn) < 0) return -1;
 	}
 	return 0;
 }
@@ -4368,12 +4377,14 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 	if (opt.algo == RB3_SA_REFMAP && (opt.err_max_ev == -2 || opt.err_hist_fn)) // calibration pre-pass
 		if (refmap_err_calibrate(&p, argv[o.ind + 1], opt.paired && argc - o.ind - 1 == 2? argv[o.ind + 2] : 0, is_line) < 0)
 			return 1;
+	ret = 0; // from here on: 1 if a sequence file could not be opened or an output file could not be written
 	if (opt.paired) { // one pass over R1 (+ R2, or interleaved)
 		p.fp = rb3_seq_open(argv[o.ind + 1], is_line);
 		if (p.fp && argc - o.ind - 1 == 2) p.fp2 = rb3_seq_open(argv[o.ind + 2], is_line);
 		if (p.fp == 0 || (argc - o.ind - 1 == 2 && p.fp2 == 0)) {
 			if (rb3_verbose >= 1)
 				fprintf(stderr, "ERROR: failed to load the sequence file '%s'\n", p.fp == 0? argv[o.ind + 1] : argv[o.ind + 2]);
+			ret = 1;
 		} else kt_pipeline(2, worker_pipeline, &p, 3);
 		if (p.fp) rb3_seq_close(p.fp);
 		if (p.fp2) rb3_seq_close(p.fp2);
@@ -4392,6 +4403,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		if (p.fp == 0) {
 			if (rb3_verbose >= 1)
 				fprintf(stderr, "ERROR: failed to load the sequence file '%s'\n", argv[j]);
+			ret = 1;
 			break;
 		}
 		kt_pipeline(2, worker_pipeline, &p, 3);
@@ -4419,8 +4431,8 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		rb3_sprintf_lite(&cmd, "phg-ropewalk");
 		for (k = 0; k < argc; ++k) rb3_sprintf_lite(&cmd, " %s", argv[k]);
 		rb3_ps4g_set_threads(opt.n_threads);
-		rb3_ps4g_npy_finalize(p.ps4g_acc, p.gtab, p.fmi.sid, p.label_bed, opt.npy_binary,
-							  p.lift_ridx, opt.anchor_dist_thresh, ref_gamete, opt.ps4g_fn, opt.npy_fn, cmd.s);
+		if (rb3_ps4g_npy_finalize(p.ps4g_acc, p.gtab, p.fmi.sid, p.label_bed, opt.npy_binary,
+								  p.lift_ridx, opt.anchor_dist_thresh, ref_gamete, opt.ps4g_fn, opt.npy_fn, cmd.s) < 0) ret = 1;
 		free(cmd.s);
 		rb3_ps4g_acc_destroy(p.ps4g_acc);
 		RM_TADD(RM_T_FINAL, t0);
@@ -4430,8 +4442,12 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		for (k = 0; k < RM_T_N; ++k)
 			fprintf(stderr, "[M::refmap_timing] %-42s %10.3f s\n", rm_t_name[k], rm_tm[k] * 1e-9);
 	}
-	if (p.ps4g_per_read_fp) fclose(p.ps4g_per_read_fp);
-	if (p.ed_gtab) refmap_ed_finish(&p);
+	if (p.ps4g_per_read_fp && rb3_ps4g_close(p.ps4g_per_read_fp, opt.ps4g_per_read_fn) < 0) ret = 1;
+	if (p.ed_gtab && refmap_ed_finish(&p) < 0) ret = 1;
+	if (fflush(stdout) != 0 || ferror(stdout)) { // flush here: a failure at process exit would go unnoticed
+		if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write to stdout (write error; disk full?)\n");
+		ret = 1;
+	}
 	rb3_bed_destroy(p.label_bed);
 	rb3_gtab_destroy(p.gtab);
 	if (p.ref_seq) {
@@ -4447,5 +4463,5 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		pthread_join(lift_pre.tid, 0);
 		rb3_lift_destroy(lift_pre.lf);
 	}
-	return 0;
+	return ret;
 }
