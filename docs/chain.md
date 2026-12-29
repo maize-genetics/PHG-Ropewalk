@@ -1,5 +1,6 @@
 # RNA-seq reads: colinear chaining and PAV placement with `chain`
 
+![RNA-seq colinear chaining and PAV breakpoint anchoring](diagrams/chain-rnaseq-pav.svg)
 
 `refmap` places a read as a whole, which suits DNA. An RNAseq read is different:
 splicing and sequencing error both **fragment** it into several exact matches, so

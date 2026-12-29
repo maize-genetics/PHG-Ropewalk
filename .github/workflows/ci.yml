@@ -10,6 +10,25 @@ on:
   workflow_dispatch:
 
 jobs:
+  release-consistency:
+    # Pull requests into master release on merge (release.yml): the version macro, the top entry of
+    # RELEASES.md and the README must agree, so a forgotten bump shows here rather than after the merge.
+    name: release version consistency
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PRW_VERSION = RELEASES.md top entry = README; notes entry present
+        run: sh scripts/release_info.sh check
+      - name: Will this merge release?
+        run: |
+          tag="phg-ropewalk-$(sh scripts/release_info.sh version)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "::warning::tag $tag already exists: merging will not release (bump PRW_VERSION in rb3priv.h for a new release)"
+          else
+            echo "merging will create $tag and its GitHub release"
+          fi
+
   test:
     name: build + test (${{ matrix.cc }})
     runs-on: ubuntu-latest

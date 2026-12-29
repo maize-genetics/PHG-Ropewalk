@@ -24,8 +24,9 @@ assembly FASTAs ──asmqc-fa──▶ pass list ──build_index.sh──▶ 
    name, the output directory (with enough disk), and for alignment the read files. Do not search the
    filesystem for these or reuse paths from another project.
 2. **Check the binary** has what the task needs (`references/building.md`, "Get and build"). `phg-ropewalk version`
-   names PHG-Ropewalk and the upstream version it is based on (older builds print only the upstream
-   number); it does not tell you which features are in.
+   names the PHG-Ropewalk release and the upstream version it is based on (`PHG-Ropewalk 1.0 (based on
+   ropebwt3 3.10-r281)`; earlier builds print no release number, and builds from before the rename only the
+   upstream number); it does not identify the commit. Release 1.0 or later has every command described here.
    The scripts read the binary from `PHG_ROPEWALK` (the old `ROPEBWT3` is still read), else `phg-ropewalk` on `PATH`.
 3. **Check the machine.** Adding one maize assembly to an index takes about 55-65 GB RAM; run one build at a
    time. Use `nproc` and `free -g` to pick a thread count and to see whether anything else is running.

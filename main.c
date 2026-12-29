@@ -5,8 +5,6 @@
 #include "io.h"
 #include "ketopt.h"
 
-#define RB3_VERSION "3.10-r281"  /* upstream ropebwt3 version this fork is based on */
-#define RB3_PROJECT "PHG-Ropewalk"
 
 int main_build(int argc, char *argv[]);
 int main_merge(int argc, char *argv[]);
@@ -28,7 +26,7 @@ int main_extract(int argc, char *argv[]);
 
 static int usage(FILE *fp)
 {
-	fprintf(fp, "%s (based on ropebwt3 %s)\n", RB3_PROJECT, RB3_VERSION);
+	fprintf(fp, "%s %s (based on ropebwt3 %s)\n", RB3_PROJECT, PRW_VERSION, RB3_VERSION);
 	fprintf(fp, "Usage: phg-ropewalk <command> <arguments>\n");
 	fprintf(fp, "Commands:\n");
 	fprintf(fp, "  Search:\n");
@@ -56,7 +54,7 @@ static int usage(FILE *fp)
 	fprintf(fp, "    kount      count (high-occurrence) k-mers\n");
 	fprintf(fp, "    fa2line    convert FASTX to lines\n");
 	fprintf(fp, "    fa2kmer    extract k-mers from FASTX\n");
-	fprintf(fp, "    version    print the project name and upstream version (also --version)\n");
+	fprintf(fp, "    version    print the PHG-Ropewalk version and the upstream ropebwt3 version (also --version)\n");
 	return fp == stdout? 0 : 1;
 }
 
@@ -89,7 +87,7 @@ int main(int argc, char *argv[])
 	else if (strcmp(argv[1], "fa2kmer") == 0) ret = main_fa2kmer(argc-1, argv+1);
 	else if (strcmp(argv[1], "plain2fmd") == 0) ret = main_plain2fmd(argc-1, argv+1);
 	else if (strcmp(argv[1], "version") == 0 || strcmp(argv[1], "--version") == 0) {
-		printf("%s (based on ropebwt3 %s)\n", RB3_PROJECT, RB3_VERSION);
+		printf("%s %s (based on ropebwt3 %s)\n", RB3_PROJECT, PRW_VERSION, RB3_VERSION);
 		return 0;
 	} else {
 		fprintf(stderr, "ERROR: unknown command '%s'\n", argv[1]);
@@ -98,7 +96,7 @@ int main(int argc, char *argv[])
 
 	if (rb3_verbose >= 3 && argc > 2 && ret == 0) {
 		int i;
-		fprintf(stderr, "[M::%s] Version: %s\n", __func__, RB3_VERSION);
+		fprintf(stderr, "[M::%s] Version: %s (based on ropebwt3 %s)\n", __func__, PRW_VERSION, RB3_VERSION);
 		fprintf(stderr, "[M::%s] CMD:", __func__);
 		for (i = 0; i < argc; ++i)
 			fprintf(stderr, " %s", argv[i]);

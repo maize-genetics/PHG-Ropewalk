@@ -75,7 +75,7 @@ and the alignment options of `sw` (`-N -m -A -B -O -E -C -y`, same defaults). Ou
 | `kount` | `kount [-k INT k-mer length, 51] [-m INT minimum occurrence, 100] <in1.fmd> [in2.fmd ...]`: count high-occurrence k-mers |
 | `fa2kmer` | `fa2kmer [-k INT k-mer size, 151] [-w INT step, 50] <seq.fa> ...`: extract k-mers from FASTX |
 | `get` | `get <idx.fmd> <int> ...`: retrieve the i-th sequence of the BWT |
-| `version` | print the project name and the upstream ropebwt3 version it is based on (`PHG-Ropewalk (based on ropebwt3 3.10-r281)`); it does not identify the commit or the features. `--version` does the same |
+| `version` | print the PHG-Ropewalk release and the upstream ropebwt3 version it is based on (`PHG-Ropewalk 1.0 (based on ropebwt3 3.10-r281)`); it does not identify the commit (builds of `develop` after a release print the same). `--version` does the same |
 
 ## Paired-end `mem` and `sw` (fork addition)
 

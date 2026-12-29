@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="980" height="430" fill="#f8fafc" rx="12"/>
+  <text x="490" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Two Lookups, Opposite Directions</text>
+  <text x="490" y="54" text-anchor="middle" font-size="12" fill="#475569">The SSA turns a match into a position. The ISA turns a position into sequence</text>
+  <rect x="28" y="76" width="450" height="310" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="2" filter="url(#sh)"/>
+  <rect x="28" y="76" width="450" height="34" rx="10" fill="#0f766e" stroke="#0f766e" stroke-width="1"/>
+  <rect x="28" y="94" width="450" height="16" rx="0" fill="#0f766e" stroke="#0f766e" stroke-width="1"/>
+  <text x="253" y="98" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">SSA: "Where is this match?"</text>
+  <text x="44" y="130" text-anchor="start" font-size="12" font-weight="700" fill="#0f172a">pan.fmd.ssa</text>
+  <text x="462" y="130" text-anchor="end" font-size="11" font-weight="400" fill="#475569">built by: phg-ropewalk ssa</text>
+  <text x="44" y="160" text-anchor="start" font-size="11" font-weight="400" fill="#475569">Each box is one index entry, shown in genome order.</text>
+  <text x="44" y="175" text-anchor="start" font-size="11" font-weight="400" fill="#475569">Only the pinned entries have a stored position.</text>
+  <rect x="44.0" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="70.2" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="96.4" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="122.6" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="148.8" y="222" width="23" height="24" rx="3" fill="#0d9488" stroke="#0d9488" stroke-width="1"/>
+  <circle cx="160.3" cy="204" r="6" fill="#0d9488"/>
+  <line x1="160.3" y1="210" x2="160.3" y2="222" stroke="#0d9488" stroke-width="2"/>
+  <rect x="175.0" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="201.2" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="227.4" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="253.6" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="279.8" y="222" width="23" height="24" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <rect x="306.0" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="332.2" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="358.4" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="384.6" y="222" width="23" height="24" rx="3" fill="#0d9488" stroke="#0d9488" stroke-width="1"/>
+  <circle cx="396.1" cy="204" r="6" fill="#0d9488"/>
+  <line x1="396.1" y1="210" x2="396.1" y2="222" stroke="#0d9488" stroke-width="2"/>
+  <rect x="410.8" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="437.0" y="222" width="23" height="24" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="291.29999999999995" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">your match</text>
+  <path d="M 291.3 249 Q 278.3 266 266.3 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 265.1 249 Q 252.1 266 240.1 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 238.9 249 Q 225.9 266 213.9 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 212.7 249 Q 199.7 266 187.7 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 186.5 249 Q 173.5 266 161.5 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="225.79999999999998" y="280" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">step back until a pinned entry: 5 steps</text>
+  <text x="160.3" y="192" text-anchor="middle" font-size="10.5" font-weight="600" fill="#134e4a">Oh43_chr1, 1,000,000</text>
+  <line x1="253" y1="288" x2="253" y2="306" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="44" y="310" width="418" height="30" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1"/>
+  <text x="253" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#134e4a">Oh43_chr1, position 1,000,005</text>
+  <text x="253" y="362" text-anchor="middle" font-size="11.5" font-weight="400" fill="#475569">More pins: fewer steps, faster answers, bigger file.</text>
+  <text x="253" y="377" text-anchor="middle" font-size="10.5" font-weight="400" fill="#64748b">By default about one entry in 256 is pinned.</text>
+  <rect x="502" y="76" width="450" height="310" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" filter="url(#sh)"/>
+  <rect x="502" y="76" width="450" height="34" rx="10" fill="#0284c7" stroke="#0284c7" stroke-width="1"/>
+  <rect x="502" y="94" width="450" height="16" rx="0" fill="#0284c7" stroke="#0284c7" stroke-width="1"/>
+  <text x="727" y="98" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">ISA (extract index): "What is the sequence here?"</text>
+  <text x="518" y="130" text-anchor="start" font-size="12" font-weight="700" fill="#0f172a">pan.fmd.isa</text>
+  <text x="936" y="130" text-anchor="end" font-size="11" font-weight="400" fill="#475569">built by: phg-ropewalk build-extract-index</text>
+  <text x="518" y="160" text-anchor="start" font-size="11" font-weight="400" fill="#475569">The bar is a chromosome. The pins are entry points into the</text>
+  <text x="518" y="175" text-anchor="start" font-size="11" font-weight="400" fill="#475569">index, about one every 4 kb.</text>
+  <rect x="518" y="224" width="418" height="20" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="610" y="224" width="150" height="20" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <circle cx="548" cy="206" r="6" fill="#0284c7"/>
+  <line x1="548" y1="212" x2="548" y2="224" stroke="#0284c7" stroke-width="2"/>
+  <circle cx="618" cy="206" r="6" fill="#0284c7"/>
+  <line x1="618" y1="212" x2="618" y2="224" stroke="#0284c7" stroke-width="2"/>
+  <circle cx="690" cy="206" r="6" fill="#0284c7"/>
+  <line x1="690" y1="212" x2="690" y2="224" stroke="#0284c7" stroke-width="2"/>
+  <circle cx="790" cy="206" r="6" fill="#0284c7"/>
+  <line x1="790" y1="212" x2="790" y2="224" stroke="#0284c7" stroke-width="2"/>
+  <circle cx="868" cy="206" r="6" fill="#0284c7"/>
+  <line x1="868" y1="212" x2="868" y2="224" stroke="#0284c7" stroke-width="2"/>
+  <text x="685" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">your region</text>
+  <text x="790" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">start here</text>
+  <line x1="790" y1="254" x2="612" y2="254" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="701" y="272" text-anchor="middle" font-size="11" font-weight="400" fill="#475569">read backwards through the index</text>
+  <text x="727" y="286" text-anchor="middle" font-size="10.5" font-weight="400" fill="#64748b">(you ask for Oh43_chr1, 1,000,000 to 1,008,000)</text>
+  <line x1="727" y1="291" x2="727" y2="306" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="518" y="310" width="418" height="30" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
+  <text x="727" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#0c4a6e">the sequence of your region</text>
+  <text x="727" y="362" text-anchor="middle" font-size="11.5" font-weight="400" fill="#475569">No FASTA file needed. extract returns the bases in normal order.</text>
+  <text x="727" y="377" text-anchor="middle" font-size="10.5" font-weight="400" fill="#64748b">Without this file, extract rebuilds it in memory on every run.</text>
+  <text x="490" y="411" text-anchor="middle" font-size="10.5" font-weight="400" fill="#64748b">Simplified and not to scale; the coordinates are made up. Both lookups work together with the index itself, pan.fmd.</text>
+</svg>

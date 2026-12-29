@@ -39,6 +39,11 @@ fi
 rm -rf "$TMP"
 mkdir -p "$TMP"
 
+# --- 0. version: one line, PHG-Ropewalk's release then the upstream version (PRW_VERSION in rb3priv.h) ---
+check_eq "version prints the 1.0 line" "$("$RB" version)" "PHG-Ropewalk 1.0 (based on ropebwt3 3.10-r281)"
+check_eq "--version prints the same line" "$("$RB" --version)" "PHG-Ropewalk 1.0 (based on ropebwt3 3.10-r281)"
+check_eq "usage starts with the same line" "$("$RB" 2>&1 | head -1)" "PHG-Ropewalk 1.0 (based on ropebwt3 3.10-r281)"
+
 # --- build the tiny pangenome index (same steps as docs/examples/run.sh) ---
 "$RB" build -d -o "$IDX" "$DIR/pangenome.fa" >/dev/null 2>"$TMP/build.log" || { echo "FAIL: build failed"; cat "$TMP/build.log" >&2; exit 1; }
 "$RB" ssa -s8 -o "$IDX.ssa" "$IDX" >/dev/null 2>"$TMP/ssa.log" || { echo "FAIL: ssa failed"; cat "$TMP/ssa.log" >&2; exit 1; }

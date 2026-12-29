@@ -1390,7 +1390,7 @@ static int qc_gvcf_finish(qc_ctx_t *q)
 		fprintf(fp, "##INFO=<ID=END,Number=1,Type=Integer,Description=\"Stop position of the interval\">\n");
 		fprintf(fp, "##INFO=<ID=INV,Number=0,Type=Flag,Description=\"From a chain against the chromosome's dominant orientation (inversion)\">\n");
 		fprintf(fp, "##ALT=<ID=NON_REF,Description=\"Any possible alternative allele at this location\">\n");
-		fprintf(fp, "##source=phg-ropewalk asmqc-fa --gvcf (anchors + AnchorWave-scored ksw2 gap alignment; syntenic chains only)\n");
+		fprintf(fp, "##source=phg-ropewalk " PRW_VERSION " asmqc-fa --gvcf (anchors + AnchorWave-scored ksw2 gap alignment; syntenic chains only)\n");
 		for (i = 0; i < q->sid->n_seq; ++i)
 			if (q->seq_ref[i] >= 0) fprintf(fp, "##contig=<ID=%s,length=%ld>\n", q->sid->name[i] + q->ref_plen, (long)q->sid->len[i]);
 		fprintf(fp, "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t%s\n", q->taxa[t]);

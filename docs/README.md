@@ -1,6 +1,7 @@
 # Documentation index
 
-Start with the repository [README](../README.md). For the whole story on a toy pangenome in one page (build once,
+Start with the repository [README](../README.md); [RELEASES.md](../RELEASES.md) has the release notes (what each
+PHG-Ropewalk release adds, renames and known limitations). For the whole story on a toy pangenome in one page (build once,
 then extract sequence, call variants and place reads), read [tour.md](tour.md). The pages below go into depth; the
 order follows the README.
 
@@ -8,6 +9,7 @@ order follows the README.
 
 | Section | Page | What it covers |
 |---|---|---|
+| Start here | [new-to-phg-ropewalk.md](new-to-phg-ropewalk.md) | New to ropebwt3? BWT, FM-index, SSA, ISA, lift and the other terms in plain words, with diagrams, and which file answers which question |
 | 1. Index | [build.md](build.md) | `build`, `ssa` (the position samples: a sampled suffix array), `.len.gz`, adding assemblies, `merge`, `check_index.sh`, file formats, every option, measured build times and disk |
 | | [lift.md](lift.md) | `lift`: anchors, `-k 50 -s 200` for read placement, every option, run times |
 | 2. Getting things out | [extract.md](extract.md) | `build-extract-index` (the position lookup `extract` needs) and `extract`: coordinates, translation through the lift, every option, accuracy and speed |
@@ -26,6 +28,18 @@ Scripts with their own documentation: [../scripts/genic-prescreen/README.md](../
 (SNP-run screen; [VALIDATION.md](../scripts/genic-prescreen/VALIDATION.md)), and the Claude Code skill
 [../.claude/skills/phg-ropewalk/SKILL.md](../.claude/skills/phg-ropewalk/SKILL.md) (index build, check and extension
 scripts).
+
+## Feature diagrams
+
+| Diagram | Shows |
+|---|---|
+| [diagrams/pangenome-architecture.svg](diagrams/pangenome-architecture.svg) | End-to-end PHG-Ropewalk architecture (one index → `extract`, `asmqc-idx`, `refmap`, `chain`; the grey row is planned for 1.1) |
+| [diagrams/lift-and-extract.svg](diagrams/lift-and-extract.svg) | How `lift` + `build-extract-index` + 64-bp flank snapping extracts any founder |
+| [diagrams/refmap-grits-pipeline.svg](diagrams/refmap-grits-pipeline.svg) | How `refmap` with the GRITS options builds PS4G v2.0 and the widened ternary `.npy` matrix |
+| [diagrams/chain-rnaseq-pav.svg](diagrams/chain-rnaseq-pav.svg) | How `chain` handles spliced exon SMEMs and non-reference PAV breakpoint reads |
+| [diagrams/bwt-toy-example.svg](diagrams/bwt-toy-example.svg) | For newcomers: why the BWT of nearly identical genomes compresses well |
+| [diagrams/ssa-isa-lookup.svg](diagrams/ssa-isa-lookup.svg) | For newcomers: the SSA (match → position) and the ISA (position → sequence) |
+| [diagrams/which-file-answers-what.svg](diagrams/which-file-answers-what.svg) | For newcomers: which index file answers which question |
 
 ## Design notes and history (background only)
 

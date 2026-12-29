@@ -28,8 +28,8 @@ assembly has been added yet).
 ## The binary is too old (or not the fork)
 
 Symptoms: `ERROR: unknown option` (an option the build does not have), `ERROR: unknown command 'asmqc-fa'`,
-or the scripts' message "this binary ... has no 'lift' command". `phg-ropewalk version` does not help (it gives the
-project name and upstream number, not the commit). Check with the commands in `building.md` ("Confirm the build has what you need"), update the
+or the scripts' message "this binary ... has no 'lift' command". `phg-ropewalk version` helps only partly: `PHG-Ropewalk 1.0` or later has
+every command in this skill, but it does not give the commit. Check with the commands in `building.md` ("Confirm the build has what you need"), update the
 checkout (`git pull`, right branch), `make`, and point `PHG_ROPEWALK` at the new binary. Several builds may exist on
 one machine: print `which phg-ropewalk` / `echo $PHG_ROPEWALK $ROPEBWT3` to see which one runs. A pipeline that still calls `ropebwt3` is running a build from before the rename.
 
