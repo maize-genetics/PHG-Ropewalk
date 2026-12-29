@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="920" height="330" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 386" width="920" height="386" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
   <defs>
     <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
     </marker>
   </defs>
-  <rect width="920" height="330" fill="#f8fafc" rx="12"/>
+  <rect width="920" height="386" fill="#f8fafc" rx="12"/>
   <text x="460" y="32" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">RNA-seq Colinear Chaining &amp; PAV Breakpoint Anchoring (phg-ropewalk chain)</text>
   <text x="460" y="51" text-anchor="middle" font-size="11.5" fill="#475569">Fragmented spliced reads are chained across introns and intersected for consistent founders; non-ref reads anchor via --lift</text>
 
   <!-- Case A: Spliced read -->
-  <rect x="30" y="76" width="415" height="218" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+  <rect x="30" y="76" width="415" height="258" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
   <text x="237" y="100" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0c4a6e">A. Spliced Read (Reference-Anchored)</text>
 
   <!-- Reference exons -->
@@ -31,12 +31,12 @@
   <text x="335" y="205" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">{B73, Mo17, Oh43}</text>
 
   <!-- Intersection result -->
-  <rect x="64" y="232" width="346" height="46" rx="6" fill="#f0f9ff" stroke="#0284c7"/>
-  <text x="237" y="250" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0c4a6e">Chain Intersection = {B73, Mo17}</text>
-  <text x="237" y="266" text-anchor="middle" font-size="9.5" fill="#0369a1">Emits 1 row per exon segment → same PS4G / ternary .npy</text>
+  <rect x="64" y="256" width="346" height="46" rx="6" fill="#f0f9ff" stroke="#0284c7"/>
+  <text x="237" y="274" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0c4a6e">Chain Intersection = {B73, Mo17}</text>
+  <text x="237" y="290" text-anchor="middle" font-size="9.5" fill="#0369a1">Emits 1 row per exon segment → same PS4G / ternary .npy</text>
 
   <!-- Case B: PAV insertion read -->
-  <rect x="475" y="76" width="415" height="218" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+  <rect x="475" y="76" width="415" height="258" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
   <text x="682" y="100" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">B. Non-Reference PAV Read (--lift)</text>
 
   <!-- Carrier with insertion -->
@@ -54,10 +54,14 @@
   <!-- Reference breakpoint -->
   <rect x="493" y="210" width="378" height="16" rx="4" fill="#dbeafe" stroke="#3b82f6"/>
   <line x1="683" y1="205" x2="683" y2="231" stroke="#b45309" stroke-width="2.2"/>
-  <text x="683" y="242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">projected via the lift to nearest breakpoint</text>
+  <text x="683" y="242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">projected via the lift, to a 5 kb grid</text>
 
-  <rect x="510" y="250" width="346" height="32" rx="6" fill="#fffbeb" stroke="#d97706"/>
-  <text x="683" y="270" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Output: pav:chr1  gridPos  {Mo17,Ki3}  1  (or ordinary row)</text>
+  <rect x="493" y="250" width="378" height="74" rx="6" fill="#fffbeb" stroke="#d97706"/>
+  <text x="683" y="267" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">Output:&#160;&#160;read42&#160;&#160;pav:chr1&#160;&#160;5000&#160;&#160;1,2&#160;&#160;1</text>
+  <text x="683" y="283" text-anchor="middle" font-size="9.5" fill="#92400e">read name, contig, position, assemblies, row class (1 = insertion)</text>
+  <text x="683" y="298" text-anchor="middle" font-size="9.5" fill="#92400e">1,2 are assembly numbers, in sorted name order (0 = B73, 1 = Ki3, 2 = Mo17)</text>
+  <text x="683" y="313" text-anchor="middle" font-size="9.5" fill="#92400e">5 kb grid: shows presence/absence, not an exact breakpoint</text>
 
-  <text x="460" y="314" text-anchor="middle" font-size="10" fill="#64748b">Add --support=best for divergent donors, --dup-count for collapsed duplicate reads, and --ref-fasta for the GT-AG splice check</text>
+  <text x="460" y="354" text-anchor="middle" font-size="10" fill="#64748b">Add --support=best for divergent donors, --dup-count for collapsed duplicate reads, and --ref-fasta for the GT-AG splice check</text>
+  <text x="460" y="370" text-anchor="middle" font-size="10" fill="#64748b">With --insertion-rows=ordinary, the read in B is written as an ordinary row instead (no pav: prefix, no grid)</text>
 </svg>

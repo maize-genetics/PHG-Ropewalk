@@ -23,8 +23,11 @@ opening their FASTA files. PHG-Ropewalk is built on ropebwt3, a program by Heng 
 
 **BWT** (Burrows-Wheeler transform) is a way to reorder the letters of all the genomes. Each letter is filed by the
 sequence that comes right after it. Genomes that share a sequence usually share the letter before it too, so equal
-letters end up side by side. A long run of the same letter is cheap to store: "8C" instead of "CCCCCCCC". Nothing is
-lost, and the original genomes can be rebuilt exactly.
+letters end up side by side. A long run of the same letter is cheap to store: "8C" instead of "CCCCCCCC".
+
+The sequence can be rebuilt exactly, as A, C, G, T and N. Two things are not kept: lower-case (soft-masked) letters
+come back as capitals, and ambiguity codes such as R or Y come back as N. Keep your original FASTA files if you need
+those.
 
 ![Three nearly identical toy genomes and their BWT, which has long runs of equal letters](diagrams/bwt-toy-example.svg)
 
@@ -71,6 +74,8 @@ the position from the anchors nearby.
 *Why you care:* results from all assemblies can be reported in one set of coordinates. If a piece of sequence is
 missing from the reference, its reference position is an estimate based on anchors around it. The `lift` command makes
 the file (4.3 GB for the 88 maize assemblies). Always give it `-k 50 -s 200`, as explained in [lift.md](lift.md).
+The file does not record the `-k` value, so you must then give `extract` the option `--lift-k=50` (see
+[extract.md](extract.md#how-a-reference-interval-is-translated-into-a-founder---lift)).
 
 ## Names and lengths (`pan.fmd.len.gz`)
 
@@ -84,9 +89,12 @@ A small list of every sequence name and its length, in the order the genomes wer
 - **Exact match**: a stretch of a read that is identical to a stretch of some genome, with no mismatch or gap.
 - **SMEM** (super-maximal exact match): an exact match that cannot be made longer at either end and is not part of a
   longer one. A read with a SNP or a sequencing error in the middle often has two, one on each side.
-- **EXACT** and **PLACED**: two labels that `refmap` gives to reads. EXACT means the read is found in the reference.
-  PLACED means it is found only in other assemblies, and its reference position comes from the lift. If the whole read
-  matches nowhere, `refmap` uses its longest exact match instead. So an EXACT read can still contain a mismatch.
+- **EXACT** and **PLACED**: two labels that `refmap` gives to reads. EXACT means the match was located in the
+  reference. PLACED means no copy was located in the reference, so its reference position is worked out from the other
+  assemblies through the lift. Usually this means the reference does not have that exact sequence, but not always.
+  `refmap` looks up only a limited number of copies, so it can miss the reference copy of a very repetitive sequence.
+  If the whole read matches nowhere, `refmap` uses its longest exact match instead. So an EXACT read can still contain
+  a mismatch.
   The other labels are in [refmap.md](refmap.md#how-a-read-is-placed).
 - **PS4G**: a text file that counts, for each stretch of the reference, how many reads support each set of assemblies.
   See [refmap.md](refmap.md#ps4g-and-npy-output).
