@@ -2343,7 +2343,7 @@ static int refmap_err_calibrate(pipeline_t *p, const char *fn1, const char *fn2,
 			err_write_mf_hist(hf, "read_mf", mf_r);
 			if (nm == 2) err_write_mf_hist(hf, "pair_mf", mf_p);
 		}
-		fclose(hf);
+		if (rb3_ps4g_close(hf, o->err_hist_fn) < 0) return -1;
 	}
 	return 0;
 }
@@ -4377,12 +4377,14 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 	if (opt.algo == RB3_SA_REFMAP && (opt.err_max_ev == -2 || opt.err_hist_fn)) // calibration pre-pass
 		if (refmap_err_calibrate(&p, argv[o.ind + 1], opt.paired && argc - o.ind - 1 == 2? argv[o.ind + 2] : 0, is_line) < 0)
 			return 1;
+	ret = 0; // from here on: 1 if a sequence file could not be opened or an output file could not be written
 	if (opt.paired) { // one pass over R1 (+ R2, or interleaved)
 		p.fp = rb3_seq_open(argv[o.ind + 1], is_line);
 		if (p.fp && argc - o.ind - 1 == 2) p.fp2 = rb3_seq_open(argv[o.ind + 2], is_line);
 		if (p.fp == 0 || (argc - o.ind - 1 == 2 && p.fp2 == 0)) {
 			if (rb3_verbose >= 1)
 				fprintf(stderr, "ERROR: failed to load the sequence file '%s'\n", p.fp == 0? argv[o.ind + 1] : argv[o.ind + 2]);
+			ret = 1;
 		} else kt_pipeline(2, worker_pipeline, &p, 3);
 		if (p.fp) rb3_seq_close(p.fp);
 		if (p.fp2) rb3_seq_close(p.fp2);
@@ -4401,6 +4403,7 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 		if (p.fp == 0) {
 			if (rb3_verbose >= 1)
 				fprintf(stderr, "ERROR: failed to load the sequence file '%s'\n", argv[j]);
+			ret = 1;
 			break;
 		}
 		kt_pipeline(2, worker_pipeline, &p, 3);
@@ -4421,7 +4424,6 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 	if (opt.algo == RB3_SA_REFMAP && (opt.min_match_frac > 0.0 || opt.err_clip_rej) && rb3_verbose >= 3)
 		fprintf(stderr, "[M::%s] FILTERED %s (edit mode): %ld by match_frac (< %g), %ld by contig-end overhang\n", __func__,
 				opt.paired? "mates" : "reads", (long)p.err_nfilt[3], opt.min_match_frac, (long)p.err_nfilt[4]);
-	ret = 0; // from here on: 1 if an output file could not be written
 	if (p.ps4g_acc) {
 		kstring_t cmd = {0,0,0};
 		int32_t k;

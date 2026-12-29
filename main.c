@@ -216,6 +216,13 @@ int main_suffix(int argc, char *argv[])
 		int64_t i, len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], is_line);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			free(out.s);
+			rb3_fmi_free(&fmi);
+			return 1;
+		}
 		while ((s = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t k = 0, l = fmi.acc[RB3_ASIZE], last_size = 0;
 			++rec_num;
@@ -259,6 +266,11 @@ int main_fa2line(int argc, char *argv[])
 		int64_t len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], 0);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			return 1;
+		}
 		while ((seq = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t i;
 			rb3_char2nt6(len, (uint8_t*)seq);
@@ -302,6 +314,12 @@ int main_fa2kmer(int argc, char *argv[])
 		int64_t len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], 0);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			free(out.s);
+			return 1;
+		}
 		while ((seq = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t i;
 			for (i = 0; i < len; i += step) {

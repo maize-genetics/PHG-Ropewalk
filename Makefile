@@ -36,7 +36,7 @@ endif
 
 all:$(PROG)
 
-ksw2_extd2_sse.o:ksw2_extd2_sse.c ksw2.h kalloc.h
+ksw2_extd2_sse.o:ksw2_extd2_sse.c ksw2.h kalloc.h sse2neon/emmintrin.h
 		@if [ -z "$(KSW2_FLAGS)" ]; then echo "ERROR: ksw2 needs x86 (SSE4.1) or ARM (NEON); unknown arch '$(arch)' (set arch=x86_64 or arch=arm64)" >&2; exit 1; fi
 		$(CC) -c $(CFLAGS) $(KSW2_FLAGS) -DHAVE_KALLOC $(CPPFLAGS) $(INCLUDES) $< -o $@
 
@@ -147,13 +147,13 @@ kthread.o: kthread.c kthread.h
 libsais.o: libsais.c libsais.h
 libsais64.o: libsais64.c libsais.h libsais64.h
 lift.o: lift.c fm-index.h rb3priv.h rld0.h mrope.h rope.h io.h ketopt.h \
- kalloc.h kthread.h lift.h
+ kalloc.h kthread.h lift.h ps4g.h
 main.o: main.c rb3priv.h fm-index.h rld0.h mrope.h rope.h io.h ketopt.h
 misc.o: misc.c rb3priv.h
 mrope.o: mrope.c mrope.h rope.h rle.h
 pairing.o: pairing.c pairing.h
-ps4g.o: ps4g.c rb3priv.h ps4g.h io.h lift.h kseq.h
-rld0.o: rld0.c rld0.h bre.h
+ps4g.o: ps4g.c rb3priv.h ps4g.h io.h lift.h kseq.h kthread.h
+rld0.o: rld0.c rld0.h bre.h kthread.h
 rle.o: rle.c rle.h
 rope.o: rope.c rle.h rope.h
 sais-ss.o: sais-ss.c rb3priv.h libsais.h libsais64.h

@@ -250,8 +250,23 @@ check_write_err "refmap --ed-hist in a missing directory" "ERROR: failed to writ
 	refmap --ref-prefix=B73 --walk --ed-hist="$TMP/no_dir/x.hist" $WEQ
 check_write_err "refmap --ed-stats .npy, cols.tsv not writable" "ERROR: failed to write --ed-stats column file '$TMP/side_ed.npy.cols.tsv'" \
 	refmap --ref-prefix=B73 --walk --ed-stats="$TMP/side_ed.npy" $WEQ
+# a reads file that cannot be opened: the same, and the reads of the files before it are still written
+check_write_err "refmap, missing reads file" "ERROR: failed to load the sequence file '$TMP/no_such.fa'" \
+	refmap --ref-prefix=B73 --walk -t1 "$IDX" "$TMP/no_such.fa"
+check_write_err "chain, missing reads file" "ERROR: failed to load the sequence file '$TMP/no_such.fa'" \
+	chain --ref-prefix=B73 -t1 "$IDX" "$TMP/no_such.fa"
+check_write_err "refmap --paired, missing second file" "ERROR: failed to load the sequence file '$TMP/no_such.fa'" \
+	refmap --ref-prefix=B73 --walk --paired -t1 "$IDX" "$DIR/queries.fa" "$TMP/no_such.fa"
+"$RB" refmap --ref-prefix=B73 --walk $WEQ "$TMP/no_such.fa" > "$TMP/second_missing.tsv" 2>/dev/null
+check_eq "refmap, second of two reads files missing: exits 1, rows of the first file written" \
+	"$?$(cmp -s "$TMP/second_missing.tsv" "$TMP/baseline.tsv" && echo same)" "1same"
+for c in "suffix $IDX" fa2line fa2kmer; do # these crashed
+	"$RB" $c "$TMP/no_such.fa" > /dev/null 2>"$TMP/no_such.log"
+	check_eq "${c%% *}, missing sequence file: exits 1" "$?" "1"
+	check_line_in "${c%% *}, missing sequence file: ERROR line" "$TMP/no_such.log" "ERROR: failed to open the sequence file '$TMP/no_such.fa'"
+done
 if [ -c /dev/full ] && [ -w /dev/full ]; then # Linux: every write fails with ENOSPC
-	for o in --ps4g --ps4g-per-read --ed-stats --ed-hist; do
+	for o in --ps4g --ps4g-per-read --ed-stats --ed-hist --err-hist; do
 		check_write_err "refmap $o on a full disk" "ERROR: failed to write '/dev/full' (write error; disk full?)" \
 			refmap --ref-prefix=B73 --walk $o=/dev/full $WEQ
 	done
@@ -482,7 +497,9 @@ fi
 # {B73,Oh43} ∩ {B73,Mo17} = {B73}; the colinear DP must instead keep them apart, leaving the best
 # single-contig chain. With this seed the chr2 SMEM extends 2 bp left into the chr1 half (the random
 # sequences share those bases), so it is the longer one and wins: chr2 at 1018, B73 + Mo17 = 0,1.
-awk 'BEGIN{srand(7); split("ACGT", b, ""); for (c = 1; c <= 2; ++c) { s = ""; for (i = 0; i < 3000; ++i) s = s b[int(rand()*4)+1]; seq[c] = s }
+# The generator is written out because rand() gives other sequences in other awks (no such 2 bp on macOS).
+awk 'function r() { x = x * 16807 % 2147483647; return x / 2147483647 }
+     BEGIN{x = 4; split("ACGT", b, ""); for (c = 1; c <= 2; ++c) { s = ""; for (i = 0; i < 3000; ++i) s = s b[int(r()*4)+1]; seq[c] = s }
      print ">B73_chr1"; print seq[1]; print ">B73_chr2"; print seq[2]; print ">Oh43_chr1"; print seq[1]; print ">Mo17_chr2"; print seq[2]
      print substr(seq[1], 1001, 80) substr(seq[2], 1021, 80) > "'"$TMP"'/xcontig_query.seq"}' > "$TMP/xcontig.fa"
 printf '>xcontig\n%s\n' "$(cat "$TMP/xcontig_query.seq")" > "$TMP/xcontig_query.fa"
@@ -1261,7 +1278,7 @@ check_eq "--ed-max=2: E3 (3 edits) is NA everywhere, E2 still 2" \
 "$RB" $EDM --ed-stats="$TMP/ed_se.npy" "$PIDX" "$ERR/se.fa" > /dev/null 2>&1
 check_eq "--ed-stats .npy: uint8, 8 reads x (4 assemblies + best + flags)" \
 	"$(head -c 128 "$TMP/ed_se.npy" | tr -d '\0' | grep -ao "'descr': '|u1', 'fortran_order': False, 'shape': (8, 6)")" "'descr': '|u1', 'fortran_order': False, 'shape': (8, 6)"
-check_eq "--ed-stats .npy: E3 row = 3 3 3 3, best 3" "$(od -An -tu1 -j $((128 + 3 * 6)) -N 5 "$TMP/ed_se.npy" | tr -s ' ')" " 3 3 3 3 3"
+check_eq "--ed-stats .npy: E3 row = 3 3 3 3, best 3" "$(od -An -tu1 -j $((128 + 3 * 6)) -N 5 "$TMP/ed_se.npy" | xargs)" "3 3 3 3 3"
 check_eq "--ed-stats .npy: column sidecar" "$(cut -f2 "$TMP/ed_se.npy.cols.tsv" | tr '\n' ' ')" "B73 Ki3 Mo17 Oh43 best flags "
 "$RB" $EDM --paired --ed-stats="$TMP/ed_pe.tsv" --ed-hist="$TMP/ed_pe.hist" "$PIDX" "$PE/r1.fa" "$PE/r2.fa" > "$TMP/ed_pe.out" 2>/dev/null
 check_eq "--paired --ed-stats: 94 mate rows + 47 pair rows" "$(awk -F'\t' '!/^#/ && $1!="read"{n[$2]++} END{print n[1]+0, n[2]+0, n["P"]+0}' "$TMP/ed_pe.tsv")" "47 47 47"
@@ -1379,7 +1396,8 @@ loc_run sorted - -t2 "$PIDX" "$TMP/loc_reads.fa"; check_eq "default (sorted hits
 loc_run sorted_opt - -t2 --sorted-hits "$PIDX" "$TMP/loc_reads.fa"
 check_eq "--sorted-hits is the default" "$(loc_same sorted sorted_opt)" "same"
 check_eq "sorted hits: same reads in the same order as the original order" "$(cut -f1 "$TMP/loc_sorted.tsv" | md5sum)" "$(cut -f1 "$TMP/loc_def.tsv" | md5sum)"
-srt_carriers() { awk -F'\t' '{n=split($5,a,","); for(i=1;i<=n;i++){sub(/:.*/,"",a[i])}; asort(a); s=""; for(i=1;i<=n;i++) s=s a[i] ","; print $1"\t"$4"\t"s}' "$1"; }
+# insertion sort: asort() is gawk only, and with both sides empty the comparison below would always pass
+srt_carriers() { awk -F'\t' '{n=split($5,a,","); for(i=1;i<=n;i++){sub(/:.*/,"",a[i])}; for(i=2;i<=n;i++){v=a[i]; for(j=i-1;j>0&&a[j]>v;j--) a[j+1]=a[j]; a[j+1]=v}; s=""; for(i=1;i<=n;i++) s=s a[i] ","; print $1"\t"$4"\t"s}' "$1"; }
 check_eq "sorted hits vs original order: per read the same number and set of carrier sequences" \
 	"$(diff <(srt_carriers "$TMP/loc_sorted.tsv") <(srt_carriers "$TMP/loc_def.tsv") >/dev/null && echo same)" "same"
 cp "$PIDX" "$TMP/pe_ss1.fmd"; cp "$PIDX.len.gz" "$TMP/pe_ss1.fmd.len.gz"
@@ -1487,7 +1505,8 @@ BEGIN{srand(7); g=r(2000); ins=r(100); a=substr(g,1,1000) ins substr(g,1001)
 	for(i=0;i<N;i++){printf(">A%03d_c1\n",i); print a}
 	printf(">q_ref\n%s\n>q_ins\n%s\n", substr(g,501,150), substr(a,951,150)) > reads}
 AWK
-lift_npt() { od -An -t d8 -j 13 -N 8 "$1" | tr -d ' '; } # LIFT\1 header: magic(5) n_seq(8) n_pt(8)
+# u8, not d8: od on macOS prints only the low byte of a d8 value
+lift_npt() { od -An -t u8 -j 13 -N 8 "$1" | tr -d ' '; } # LIFT\1 header: magic(5) n_seq(8) n_pt(8)
 for N in 100 300; do
 	M="$TMP/many$N"
 	awk -v N=$N -v ref="$M.ref.fa" -v reads="$M.q.fa" -f "$TMP/mkmany.awk" > "$M.fa"
@@ -1528,7 +1547,7 @@ awk -v N=70 -v ref="$M.ref.fa" -f "$TMP/mkdupref.awk" > "$M.fa"
 awk '/^>/{if(n)print n"\t"l; n=substr($1,2); l=0; next}{l+=length($0)} END{if(n)print n"\t"l}' "$M.fa" | gzip > "$M.fmd.len.gz"
 "$RB" lift --ref-prefix=REF -k 31 -s 50 -m 1000 -t2 -o "$M.lift" "$M.fmd" "$M.ref.fa" 2>/dev/null
 lift_rpos() { # reference positions of the points (LIFT\1 file: magic(5) n_seq(8) n_pt(8) off(8*(n_seq+1)) points(24 bytes: cpos rpos csid|rsid))
-	od -An -v -t d8 -j $(( 21 + 8 * ($(od -An -t d8 -j 5 -N 8 "$1" | tr -d ' ') + 1) )) "$1" | tr -s ' ' '\n' | awk 'NF && ++i % 3 == 2'
+	od -An -v -t u8 -j $(( 21 + 8 * ($(od -An -t u8 -j 5 -N 8 "$1" | tr -d ' ') + 1) )) "$1" | tr -s ' ' '\n' | awk 'NF && ++i % 3 == 2'
 }
 check_eq "two reference copies: no lift point from the duplicated k-mers, every unique anchor in all 70 assemblies" \
 	"$(lift_npt "$M.lift")/$(lift_rpos "$M.lift" | awk '$1 < 200 || $1 >= 2000' | wc -l | tr -d ' ')" "$((36 * 70))/0"
