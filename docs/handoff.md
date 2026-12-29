@@ -1,5 +1,7 @@
 # Handoff — `refmap`
 
+> **Design note / history:** kept for background; it may be out of date. The current documentation is [docs/refmap.md](refmap.md) (all pages: [docs/README.md](README.md)).
+
 Status: **implemented, tested, builds clean, ASAN-clean.** Merged to `master`
 and published at `maize-genetics/ropebwt3-phg` (a fork of `lh3/ropebwt3`).
 
@@ -104,6 +106,14 @@ These are research directions for the next person, not yet started. The first
 three are the priorities flagged after the initial implementation.
 
 ### 1. Speed and the locate tradeoff on real genomes
+
+> **Update:** a maize-scale benchmark now exists — 4 NAM founders, 100k reads —
+> see [`benchmark-maize.md`](benchmark-maize.md) (protocol) and
+> [`results-maize.md`](results-maize.md) (results). Headline: `refmap` is ~35×
+> slower than `mem` (wall) and ~54% correct-chr overall, with error concentrated
+> in the `ONE_SIDE` single-anchor path (~60% of errors) and high-copy retro reads.
+> Precision-fix experiments E1–E3 (two-flank concordance, `--max-occ`
+> uniqueness) are specified there.
 
 The synthetic tests are tiny; the real cost is unknown on maize-scale data
 (chromosome-length sequences × ~24 genomes). The likely hot spot is

@@ -1,9 +1,10 @@
-ropebwt3-phg
+PHG-Ropewalk
 ============
 
-This repository is a fork of ropebwt3 (https://github.com/lh3/ropebwt3),
-distributed under the MIT License. It adds the `refmap` subcommand for placing
-pangenome queries on a designated reference genome, together with supporting
+This repository, PHG-Ropewalk (formerly ropebwt3-phg), is the maize-genetics
+fork of ropebwt3 (https://github.com/lh3/ropebwt3), distributed under the MIT
+License. Its command is `phg-ropewalk` (formerly `ropebwt3`). It adds the
+`refmap` subcommand for placing pangenome queries on a designated reference genome, together with supporting
 documentation under docs/. All original source files and the upstream license
 are retained unchanged.
 
@@ -25,9 +26,17 @@ libsais
 Copyright (c) Ilya Grebnov
 Licensed under the Apache License, Version 2.0.
 
+ksw2 (ksw2.h, ksw2_extd2_sse.c), from minimap2 2.27 (https://github.com/lh3/minimap2)
+Copyright (c) 2018- Dana-Farber Cancer Institute; 2017-2018 Broad Institute, Inc.
+Licensed under the MIT License (see KSW2_NOTICE.txt).
 
-Modifications in this fork
---------------------------
+sse2neon (sse2neon/emmintrin.h), vendored unchanged from minimap2 2.27
+(https://github.com/lh3/minimap2/tree/v2.27/sse2neon; https://github.com/jratcliff63367/sse2neon)
+SSE-to-NEON translation used to build ksw2 on ARM. MIT License (text in the file header).
+
+
+Modifications in PHG-Ropewalk
+-----------------------------
 The `refmap` subcommand and the docs/ materials.
 Copyright (c) 2026 Edward Buckler / Buckler Laboratory
 (USDA-ARS and Cornell University).

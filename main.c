@@ -5,12 +5,15 @@
 #include "io.h"
 #include "ketopt.h"
 
-#define RB3_VERSION "3.10-r281"
 
 int main_build(int argc, char *argv[]);
 int main_merge(int argc, char *argv[]);
 int main_get(int argc, char *argv[]);
 int main_ssa(int argc, char *argv[]);
+int main_lift(int argc, char *argv[]);
+int main_asmqc(int argc, char *argv[]);
+int main_asmqc_fa(int argc, char *argv[]);
+int main_asmqc_idx(int argc, char *argv[]);
 int main_suffix(int argc, char *argv[]);
 int main_search(int argc, char *argv[]);
 int main_kount(int argc, char *argv[]);
@@ -18,10 +21,13 @@ int main_fa2line(int argc, char *argv[]);
 int main_fa2kmer(int argc, char *argv[]);
 int main_plain2fmd(int argc, char *argv[]);
 int main_stat(int argc, char *argv[]);
+int main_isa(int argc, char *argv[]);
+int main_extract(int argc, char *argv[]);
 
 static int usage(FILE *fp)
 {
-	fprintf(fp, "Usage: ropebwt3 <command> <arguments>\n");
+	fprintf(fp, "%s %s (based on ropebwt3 %s)\n", RB3_PROJECT, PRW_VERSION, RB3_VERSION);
+	fprintf(fp, "Usage: phg-ropewalk <command> <arguments>\n");
 	fprintf(fp, "Commands:\n");
 	fprintf(fp, "  Search:\n");
 	fprintf(fp, "    sw         find local alignment\n");
@@ -29,18 +35,26 @@ static int usage(FILE *fp)
 	fprintf(fp, "    hapdiv     haplotype diversity with sliding k-mers\n");
 	fprintf(fp, "    suffix     find the longest matching suffix\n");
 	fprintf(fp, "    refmap     place a query on a reference genome within a pangenome\n");
+	fprintf(fp, "    chain      unite a read's SMEMs by colinear chaining -> per-read PS4G (RNAseq)\n");
 	fprintf(fp, "  Construction:\n");
 	fprintf(fp, "    build      construct a BWT\n");
 	fprintf(fp, "    merge      merge BWTs\n");
 	fprintf(fp, "    plain2fmd  convert BWT in plain text to FMD\n");
 	fprintf(fp, "    ssa        generate sampled suffix array\n");
+	fprintf(fp, "    lift       build assembly->reference liftover for refmap --lift\n");
+	fprintf(fp, "    asmqc      quick assembly-vs-reference QC from a liftover map\n");
+	fprintf(fp, "    asmqc-fa   pairwise assembly-vs-reference QC straight from FASTA\n");
+	fprintf(fp, "    asmqc-idx  asmqc-fa (QC, --gvcf variant calls) for the assemblies inside an index, no FASTA\n");
+	fprintf(fp, "    build-extract-index\n");
+	fprintf(fp, "               build the position lookup that extract needs (sampled inverse SA, .isa)\n");
 	fprintf(fp, "  Miscellaneous:\n");
 	fprintf(fp, "    get        retrieve the i-th sequence from BWT\n");
+	fprintf(fp, "    extract    extract sequence by coordinate (optionally projected from a reference)\n");
 	fprintf(fp, "    stat       basic statistics of BWT\n");
 	fprintf(fp, "    kount      count (high-occurrence) k-mers\n");
 	fprintf(fp, "    fa2line    convert FASTX to lines\n");
 	fprintf(fp, "    fa2kmer    extract k-mers from FASTX\n");
-	fprintf(fp, "    version    print the version number\n");
+	fprintf(fp, "    version    print the PHG-Ropewalk version and the upstream ropebwt3 version (also --version)\n");
 	return fp == stdout? 0 : 1;
 }
 
@@ -54,18 +68,26 @@ int main(int argc, char *argv[])
 	else if (strcmp(argv[1], "mem") == 0) ret = main_search(argc-1, argv+1);
 	else if (strcmp(argv[1], "hapdiv") == 0) ret = main_search(argc-1, argv+1);
 	else if (strcmp(argv[1], "refmap") == 0) ret = main_search(argc-1, argv+1);
+	else if (strcmp(argv[1], "chain") == 0) ret = main_search(argc-1, argv+1);
 	else if (strcmp(argv[1], "build") == 0) ret = main_build(argc-1, argv+1);
 	else if (strcmp(argv[1], "merge") == 0) ret = main_merge(argc-1, argv+1);
 	else if (strcmp(argv[1], "ssa") == 0) ret = main_ssa(argc-1, argv+1);
+	else if (strcmp(argv[1], "lift") == 0) ret = main_lift(argc-1, argv+1);
+	else if (strcmp(argv[1], "asmqc") == 0) ret = main_asmqc(argc-1, argv+1);
+	else if (strcmp(argv[1], "asmqc-fa") == 0) ret = main_asmqc_fa(argc-1, argv+1);
+	else if (strcmp(argv[1], "asmqc-idx") == 0) ret = main_asmqc_idx(argc-1, argv+1);
 	else if (strcmp(argv[1], "stat") == 0) ret = main_stat(argc-1, argv+1);
 	else if (strcmp(argv[1], "suffix") == 0) ret = main_suffix(argc-1, argv+1);
 	else if (strcmp(argv[1], "get") == 0) ret = main_get(argc-1, argv+1);
+	else if (strcmp(argv[1], "build-extract-index") == 0) ret = main_isa(argc-1, argv+1);
+	else if (strcmp(argv[1], "isa") == 0) ret = main_isa(argc-1, argv+1); // old name, kept as an undocumented alias
+	else if (strcmp(argv[1], "extract") == 0) ret = main_extract(argc-1, argv+1);
 	else if (strcmp(argv[1], "kount") == 0) ret = main_kount(argc-1, argv+1);
 	else if (strcmp(argv[1], "fa2line") == 0) ret = main_fa2line(argc-1, argv+1);
 	else if (strcmp(argv[1], "fa2kmer") == 0) ret = main_fa2kmer(argc-1, argv+1);
 	else if (strcmp(argv[1], "plain2fmd") == 0) ret = main_plain2fmd(argc-1, argv+1);
-	else if (strcmp(argv[1], "version") == 0) {
-		printf("%s\n", RB3_VERSION);
+	else if (strcmp(argv[1], "version") == 0 || strcmp(argv[1], "--version") == 0) {
+		printf("%s %s (based on ropebwt3 %s)\n", RB3_PROJECT, PRW_VERSION, RB3_VERSION);
 		return 0;
 	} else {
 		fprintf(stderr, "ERROR: unknown command '%s'\n", argv[1]);
@@ -74,13 +96,13 @@ int main(int argc, char *argv[])
 
 	if (rb3_verbose >= 3 && argc > 2 && ret == 0) {
 		int i;
-		fprintf(stderr, "[M::%s] Version: %s\n", __func__, RB3_VERSION);
+		fprintf(stderr, "[M::%s] Version: %s (based on ropebwt3 %s)\n", __func__, PRW_VERSION, RB3_VERSION);
 		fprintf(stderr, "[M::%s] CMD:", __func__);
 		for (i = 0; i < argc; ++i)
 			fprintf(stderr, " %s", argv[i]);
 		fprintf(stderr, "\n[M::%s] Real time: %.3f sec; CPU: %.3f sec; Peak RSS: %.3f GB\n", __func__, rb3_realtime(), rb3_cputime(), rb3_peakrss() / 1024.0 / 1024.0 / 1024.0);
 	}
-	return 0;
+	return ret;   // every subcommand's status was computed and then discarded: errors exited 0
 }
 
 int main_merge(int argc, char *argv[])
@@ -97,7 +119,7 @@ int main_merge(int argc, char *argv[])
 		else if (c == 'S') fn_tmp = o.arg;
 	}
 	if (argc - o.ind < 2) {
-		fprintf(stdout, "Usage: ropebwt3 merge [options] <base.fmr> <other1.fmr> [...]\n");
+		fprintf(stdout, "Usage: phg-ropewalk merge [options] <base.fmr> <other1.fmr> [...]\n");
 		fprintf(stdout, "Options:\n");
 		fprintf(stdout, "  -t INT     number of threads [%d]\n", n_threads);
 		fprintf(stdout, "  -o FILE    output FMR to FILE [stdout]\n");
@@ -143,7 +165,7 @@ int main_get(int argc, char *argv[])
 
 	while ((c = ketopt(&o, argc, argv, 1, "", 0)) >= 0) { }
 	if (argc - o.ind < 2) {
-		fprintf(stdout, "Usage: ropebwt3 get <idx.fmr> <int> [...]\n");
+		fprintf(stdout, "Usage: phg-ropewalk get <idx.fmr> <int> [...]\n");
 		return 0;
 	}
 	rb3_fmi_restore(&fmi, argv[o.ind], 0);
@@ -178,7 +200,7 @@ int main_suffix(int argc, char *argv[])
 		if (c == 'L') is_line = 1;
 	}
 	if (argc - o.ind < 2) {
-		fprintf(stdout, "Usage: ropebwt3 suffix [options] <idx.fmr> <seq.fa> [...]\n");
+		fprintf(stdout, "Usage: phg-ropewalk suffix [options] <idx.fmr> <seq.fa> [...]\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -L        one sequence per line in the input\n");
 		return 0;
@@ -194,6 +216,13 @@ int main_suffix(int argc, char *argv[])
 		int64_t i, len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], is_line);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			free(out.s);
+			rb3_fmi_free(&fmi);
+			return 1;
+		}
 		while ((s = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t k = 0, l = fmi.acc[RB3_ASIZE], last_size = 0;
 			++rec_num;
@@ -226,7 +255,7 @@ int main_fa2line(int argc, char *argv[])
 		if (c == 'R') no_rev = 1;
 	}
 	if (argc - o.ind < 1) {
-		fprintf(stdout, "Usage: ropebwt3 fa2line [options] <seq.fa> [...]\n");
+		fprintf(stdout, "Usage: phg-ropewalk fa2line [options] <seq.fa> [...]\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -R        no reverse strand\n");
 		return 0;
@@ -237,6 +266,11 @@ int main_fa2line(int argc, char *argv[])
 		int64_t len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], 0);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			return 1;
+		}
 		while ((seq = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t i;
 			rb3_char2nt6(len, (uint8_t*)seq);
@@ -268,7 +302,7 @@ int main_fa2kmer(int argc, char *argv[])
 		}
 	}
 	if (argc - o.ind < 1) {
-		fprintf(stdout, "Usage: ropebwt3 fa2kmer [options] <seq.fa> [...]\n");
+		fprintf(stdout, "Usage: phg-ropewalk fa2kmer [options] <seq.fa> [...]\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -k INT      k-mer size [%d]\n", kmer);
 		fprintf(stderr, "  -w INT      step size [%d]\n", step);
@@ -280,6 +314,12 @@ int main_fa2kmer(int argc, char *argv[])
 		int64_t len;
 		rb3_seqio_t *fp;
 		fp = rb3_seq_open(argv[j], 0);
+		if (fp == 0) {
+			if (rb3_verbose >= 1)
+				fprintf(stderr, "ERROR: failed to open the sequence file '%s'\n", argv[j]);
+			free(out.s);
+			return 1;
+		}
 		while ((seq = rb3_seq_read1(fp, &len, &name)) != 0) {
 			int64_t i;
 			for (i = 0; i < len; i += step) {
@@ -309,7 +349,7 @@ int main_plain2fmd(int argc, char *argv[])
 		if (c == 'o') freopen(o.arg, "wb", stdout);
 	}
 	if (argc - o.ind < 1) {
-		fprintf(stdout, "Usage: ropebwt3 plain2fmd [-o output.fmd] <in.txt>\n");
+		fprintf(stdout, "Usage: phg-ropewalk plain2fmd [-o output.fmd] <in.txt>\n");
 		return 0;
 	}
 	e = rld_init(RB3_ASIZE, 3);
@@ -359,7 +399,7 @@ int main_kount(int argc, char *argv[])
 		else if (c == 'm') min_occ = atol(o.arg);
 	}
 	if (o.ind == argc) {
-		fprintf(stderr, "Usage: ropebwt3 kount [options] <in1.fmd> [in2.fmd [...]]\n");
+		fprintf(stderr, "Usage: phg-ropewalk kount [options] <in1.fmd> [in2.fmd [...]]\n");
 		fprintf(stderr, "Options:\n");
 		fprintf(stderr, "  -k INT       k-mer length [%d]\n", depth);
 		fprintf(stderr, "  -m INT       min k-mer occurrence [%d]\n", min_occ);
@@ -432,7 +472,7 @@ int main_stat(int argc, char *argv[])
 
 	while ((c = ketopt(&o, argc, argv, 1, "M", 0)) >= 0) { }
 	if (argc - o.ind == 0) {
-		fprintf(stdout, "Usage: ropebwt3 stat [-M] <idx.fmd>\n");
+		fprintf(stdout, "Usage: phg-ropewalk stat [-M] <idx.fmd>\n");
 		return 0;
 	}
 	rb3_fmi_restore(&fmi, argv[o.ind], use_mmap);

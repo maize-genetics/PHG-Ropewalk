@@ -1,14 +1,183 @@
-> **Note:** This is a fork of [lh3/ropebwt3](https://github.com/lh3/ropebwt3) by
-> Heng Li (MIT licensed). It adds the [`refmap`](#refmap) subcommand for placing
-> pangenome queries on a designated reference genome. The original code and
-> license are unchanged — see [`LICENSE.txt`](LICENSE.txt) and [`NOTICE`](NOTICE).
+# PHG-Ropewalk
 
-## <a name="start"></a>Getting Started
+PHG-Ropewalk (formerly ropebwt3-phg) is the maize-genetics fork of [ropebwt3](https://github.com/lh3/ropebwt3)
+by Heng Li (MIT licence), for plant pangenomes. Many genome assemblies of a species go into one compressed
+FM-index; one of them is the **reference**. On top of the original commands, PHG-Ropewalk adds a map from every assembly to the reference (`lift`), read placement on the reference
+through the pangenome (`refmap`, `chain`), fast assembly QC and SNP/indel calls (`asmqc-fa`, `asmqc-idx`,
+`asmqc`), and sequence extraction by coordinate (`build-extract-index`, `extract`). It produces the read matrices
+used by the GRITS founder-imputation pipeline. The original code, licence and attribution are kept: see
+[`LICENSE.txt`](LICENSE.txt), [`NOTICE`](NOTICE) and [Citation](#cite).
+
+![PHG-Ropewalk Architecture](docs/diagrams/pangenome-architecture.svg)
+
+New to ropebwt3, or not sure what a BWT, SSA or ISA is? Start with [docs/new-to-phg-ropewalk.md](docs/new-to-phg-ropewalk.md).
+
+**How small it gets.** 88 maize genome assemblies (196.0 Gb in total, 2.2 Gb on average) compress 18.5-fold to a
+10.6 GB BWT file. Another 17.1 GB of support files allow fast access to the pangenome. For cassava, 112 assemblies
+(79.5 Gb, 710 Mb on average) compress 25.9-fold to a 3.07 GB BWT file, plus 6.9 GB of support files.
+
+- *Fold* = total bases stored as plain sequence at 1 byte per base, divided by the size of the BWT file (`.fmd`).
+  Gb = 10^9 bases, GB = 10^9 bytes. The BWT holds every contig on both strands, so it actually stores twice that
+  sequence. For comparison, the 88 gzipped maize FASTA files as downloaded total 57.3 GB, 5.4 times the `.fmd`
+  (they also hold 49.5 Mb of B73 unplaced scaffolds that are not in the index).
+- The support files (maize / cassava): the sampled suffix array `.fmd.ssa`, which turns a match into a position
+  (12.2 / 4.97 GB); the lift `.k50_s200.lift`, which translates positions into reference coordinates (4.3 /
+  1.67 GB); the position lookup for `extract`, `.isa` (0.58 / 0.24 GB); contig names and lengths, `.fmd.len.gz`
+  (0.5 MB each). Sizes from the real indexes; details in [docs/build.md](docs/build.md#measured-run-times-memory-and-disk).
+
+The command is `phg-ropewalk`. Every command prints its options when run with no arguments; the
+[documentation index](docs/README.md) lists every page. The current release is PHG-Ropewalk 1.0 (tag
+`phg-ropewalk-1.0`); what is in it, how it relates to ropebwt3 and the known limitations: [RELEASES.md](RELEASES.md).
+
+**Coming from ropebwt3-phg / `ropebwt3`?** The command was renamed from `ropebwt3` to `phg-ropewalk`; `make`
+builds only `phg-ropewalk`, so scripts that call `ropebwt3` must be updated, for example
+`sed -i -E 's#(^|[^[:alnum:]_.-])ropebwt3([^[:alnum:]_-]|$)#\1phg-ropewalk\2#g' my_pipeline.sh` (GNU sed; check
+the result, as it also renames comments and `lh3/ropebwt3` links). Every subcommand and option is unchanged, the original ropebwt3 commands are all
+still there, and existing indexes, lifts and other files work as before. The fork's `isa` command is now called
+`build-extract-index` and `asmqc-idx --isa` is now `--extract-index`; both old names still work as before. The skill scripts read the binary from
+`PHG_ROPEWALK` (the old `ROPEBWT3` variable is still honoured).
+
+## Contents
+
+1. [Building an index and the lift file](#1-building-an-index-and-the-lift-file)
+2. [Getting things out of an index](#2-getting-things-out-of-an-index): sequence, SNP/indel calls, assembly QC,
+   regions of false SNP runs
+3. [Read alignment](#3-read-alignment): `refmap` (with paired-end, PS4G/npy and the GRITS options) and `chain`
+4. [The original ropebwt3 commands](#original-ropebwt3-commands)
+- [Getting started](#start) · [Citation](#cite) · [Limitations](#limit)
+
+## <a name="start"></a>Getting started
+
 ```sh
-# Compile
-git clone https://github.com/lh3/ropebwt3
-cd ropebwt3
-make  # use "make omp=0" if your compiler doesn't suport OpenMP
+git clone https://github.com/maize-genetics/PHG-Ropewalk
+cd PHG-Ropewalk
+git checkout phg-ropewalk-1.0   # optional: the 1.0 release instead of the latest master
+make          # needs gcc and zlib; "make omp=0" if the compiler has no OpenMP (sh build-omp.sh for Apple clang + OpenMP)
+              # x86-64 and ARM (Apple silicon, aarch64 Linux) both build; on ARM, ksw2 goes through sse2neon
+make test     # optional: unit and end-to-end tests
+
+# a tiny pangenome (B73 as reference + other genomes), built and queried end to end:
+# index, lift, extract, asmqc-idx --gvcf, refmap --ps4g/--npy, chain, hapdiv (output: docs/examples/run.out)
+sh docs/examples/run.sh
+```
+
+[docs/tour.md](docs/tour.md) walks through that run step by step: build one index, then get sequence, variant
+calls and read placements out of it, with the real-data command for each step.
+
+Contigs must be named `<Assembly>_<contig>` (for example `B73_chr1`, `Oh43_chr1`): the text before the first `_` is
+the assembly, so assembly names cannot contain `_`. The reference is selected by name prefix (`--ref-prefix=B73`).
+
+A [Claude Code](https://claude.com/claude-code) skill in [`.claude/skills/phg-ropewalk/`](.claude/skills/phg-ropewalk/SKILL.md)
+walks through building and extending an index, assembly QC, variant calls, `refmap` for GRITS, `extract` and
+troubleshooting; its scripts (resumable index build, index check, adding assemblies) are plain bash.
+
+## 1. Building an index and the lift file
+
+An index is four files with one name: `pan.fmd` (the BWT), `pan.fmd.ssa` (turns a match into a position: a sampled
+suffix array), `pan.fmd.len.gz` (contig names and lengths, in index order) and the lift `pan.k50_s200.lift`
+(anchors from every assembly to the reference). `pan.fmd.isa` (optional) is the position lookup that lets `extract`
+jump to any position of any genome (a sampled inverse suffix array, made by `build-extract-index`); without it,
+`extract` rebuilds it in memory at the start of every run (about 21 s on the 88-assembly maize index).
+
+```sh
+phg-ropewalk build -t 16 -do pan.fmd B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa   # reference first
+cat B73_renamed.fa Oh43_renamed.fa Mo17_renamed.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
+phg-ropewalk ssa -t 16 -s 8 -o pan.fmd.ssa pan.fmd
+phg-ropewalk lift --ref-prefix=B73 -k 50 -s 200 -t 16 -o pan.k50_s200.lift pan.fmd B73_renamed.fa
+phg-ropewalk build-extract-index pan.fmd
+.claude/skills/phg-ropewalk/scripts/check_index.sh pan.fmd B73 pan.k50_s200.lift
+```
+
+- **Build and extend** (`build`, `ssa`, `.len.gz`, adding assemblies with `build -i`, `merge`, `check_index.sh`,
+  measured times: about 3 min per cassava assembly and 12-15 min per maize assembly on 16-30 threads):
+  [docs/build.md](docs/build.md).
+- **Always give `lift` `-k 50 -s 200`.** Its defaults (`-k 100 -s 2000`) build a 10 times sparser lift, kept
+  only to reproduce the original benchmark; refmap, chain and GRITS expect `-k 50 -s 200`, and the file does not
+  record which was used.
+- **The lift** (what an anchor is, `-k 50 -s 200` for read placement, every option, run times):
+  [docs/lift.md](docs/lift.md); how it is built internally: [docs/lift-second-ssa.md](docs/lift-second-ssa.md).
+- An assembly cannot be removed from an index. Screen candidates first with `asmqc-fa` (section 2).
+
+## 2. Getting things out of an index
+
+| Task | Command | Page |
+|---|---|---|
+| Sequence of any stretch of any genome, by its own coordinates or by reference coordinates through the lift | `build-extract-index` once, then `extract` | [docs/extract.md](docs/extract.md) |
+| SNP and indel calls (gVCF) for assemblies, from FASTA or straight from an index | `asmqc-fa --gvcf`, `asmqc-idx --gvcf` | [docs/variant-calls.md](docs/variant-calls.md) |
+| Assembly QC against the reference before indexing (mapped, inverted, other-chromosome and scaffold bp, SNP/indel load) | `asmqc-fa`, then `scripts/asmqc_summary.py`; structure only from a lift: `asmqc` | [docs/asmqc-guide.md](docs/asmqc-guide.md) (user guide), [docs/asmqc.md](docs/asmqc.md) (method, columns, validation) |
+| Regions where a forced alignment gives runs of false SNPs | `scripts/genic-prescreen/` | [docs/variant-calls.md](docs/variant-calls.md#the-snp-run-screen), [scripts/genic-prescreen/README.md](scripts/genic-prescreen/README.md) |
+
+```sh
+phg-ropewalk extract pan.fmd Oh43_chr1:1000000-1008000                                   # Oh43's own coordinates
+phg-ropewalk extract --lift=pan.k50_s200.lift --lift-k=50 --ref-prefix=B73 --to=Oh43 pan.fmd B73_chr1:1000000-1008000
+mkdir -p gvcf                                                                        # --gvcf DIR must exist
+phg-ropewalk asmqc-fa -t 16 --chains batch.chains.tsv --gvcf gvcf/ B73.fa lineA.fa lineB.fa > batch.qc.tsv
+phg-ropewalk asmqc-idx --ref-prefix=B73 -t 16 --gvcf gvcf/ pan.fmd Oh43 Mo17 > qc.tsv
+python3 scripts/asmqc_summary.py --qc batch.qc.tsv --chains batch.chains.tsv --out-tsv batch.summary.tsv
+```
+
+`asmqc-fa` takes about 2-3 minutes and 7.5 GB per maize assembly at 24 threads, against 1.5-2 hours and about
+280 GB for AnchorWave; its SNP counts are about 0.72 times AnchorWave's, almost all of the difference being TE
+sequence that it calls deleted ([docs/asmqc.md](docs/asmqc.md#agreement-with-anchorwave)).
+
+## 3. Read alignment
+
+**`refmap`** places each read on the reference, including reads found only in other assemblies (translated
+through the lift), and writes the read-by-founder matrices for GRITS (`--npy`, `--ps4g`). The full page, with
+every option, paired-end mode, the GRITS option set, speed and accuracy: [docs/refmap.md](docs/refmap.md). A
+plain-language summary of the GRITS options: [docs/grits-overview.md](docs/grits-overview.md); a walk-through
+with a toy pangenome: [docs/refmap.md](docs/refmap.md#walk-through-a-toy-pangenome).
+
+```sh
+# general use
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 --lift=pan.k50_s200.lift -t 16 pan.fmd reads.fq.gz > reads.tsv
+
+# GRITS (take the exact command from the GRITS run guide; this is the set it uses)
+phg-ropewalk refmap --ref-prefix=B73 --max-occ=-1 -l 19 --lift=pan.k50_s200.lift -t 16 \
+  --ps4g=raw.ps4g --npy=raw.npy --anchor-dist-npy --anchor-dist-thresh=2000 \
+  --lift-local-win=20000 --lift-chain-nb=3 --lift-chain-interp \
+  --placed-min-chr-agree=1 --exact-min-asm-agree=1 --exact-max-ref-hits=1 \
+  --placed-max-spread=1000000 --min-core-len=100 \
+  --err-noclip --err-max-events=1 \
+  --no-tsv pan.fmd reads.fq.gz 2> raw.log
+```
+
+- Each read is `EXACT` (in the reference), `PLACED` (only in other assemblies, translated through the lift),
+  `MULTI` (repeat), `FILTERED` (rejected by an optional filter) or `UNPLACED`; only EXACT and PLACED reads go into
+  the matrices.
+- **Do not leave out the GRITS options.** On simulated grape amplicon samples, GRITS called 97.0% of haplotypes
+  correctly with them and 46.5% with refmap defaults; the three projection options alone account for most of it
+  ([docs/refmap.md](docs/refmap.md#grits)).
+- Speed (shared 64-core server, 16 threads): about 17 s per million simulated maize reads on a 25-assembly index
+  and 31 s on an 88-assembly index (29 GB memory) ([docs/refmap-speed.md](docs/refmap-speed.md)).
+- Paired reads: add `--paired` and give `R1.fq R2.fq`; each pair adds one event to the matrices
+  ([docs/refmap.md](docs/refmap.md#paired-end-reads---paired)).
+
+**`chain`** is for RNA-seq: it chains a read's exact matches across splice junctions, keeps the founders that
+carry every segment, and with `--lift` places reads from sequence absent from the reference at the nearest
+breakpoint. Same `--ps4g` / `--npy` outputs: [docs/chain.md](docs/chain.md).
+
+```sh
+phg-ropewalk chain --ref-prefix=B73 --lift=pan.k50_s200.lift -l 31 -t 16 pan.fmd rnaseq.fq.gz > reads.tsv
+```
+
+Deprecated `refmap` modes (`--walk`, `--kmer`) are listed in [docs/refmap.md](docs/refmap.md#deprecated) only so
+that old scripts can be migrated.
+
+## <a name="original-ropebwt3-commands"></a>4. The original ropebwt3 commands
+
+PHG-Ropewalk keeps every command of the original ropebwt3 (`build`, `merge`, `ssa`, `plain2fmd`, `mem`, `sw`,
+`hapdiv`, `suffix`, `kount`, `get`, `stat`, `fa2line`, `fa2kmer`, `version`). The text below is Heng Li's original
+README (upstream commit `5afa1e5`), reproduced unchanged except for headings and four notes marked **Fork note**.
+Every option of these commands is listed in [docs/original-commands.md](docs/original-commands.md), which also
+describes the fork's paired-end mode for `mem` and `sw` (`--paired`).
+
+> **Fork note.** In PHG-Ropewalk the command is `phg-ropewalk`: read `ropebwt3` and `./ropebwt3` in the text
+> below as `phg-ropewalk` and `./phg-ropewalk`. The subcommands and their options are the same.
+
+### Getting started (original examples)
+
+```sh
 
 # Toy examples
 echo -e 'AGG\nAGC' | ./ropebwt3 build -LR -
@@ -34,21 +203,7 @@ wget https://openhgl.s3.us-east-1.amazonaws.com/human/human579/human579.fmd.len.
 echo CCAGGACCCCTGTCCAGTGTTAGACAGGAGCATGCAG | ./ropebwt3 sw -eN200 -Lm10 human579.fmd -
 ```
 
-## Table of Contents
-
-- [Getting Started](#start)
-- [Introduction](#intro)
-- [Usage](#use)
-  - [Finding maximal exact matches](#mem)
-  - [Local alignment](#bwasw)
-  - [Haplotype diversity with end-to-end alignment](#e2e)
-  - [Placing a query on a reference genome](#refmap)
-  - [Indexing](#build)
-  - [Binary BWT formats](#format)
-- [Citation](#cite)
-- [Limitations](#limit)
-
-## <a name="intro"></a>Introduction
+### <a name="intro"></a>Introduction
 
 Ropebwt3 constructs the FM-index of a large DNA sequence set and searches for
 matches against the FM-index. It is optimized for highly redundant sequence
@@ -59,7 +214,8 @@ alignments with mismatches and gaps.
 
 Prebuilt ropebwt3 indices can be downloaded [from Zenodo][zenodo] or [at AWS][aws].
 
-## <a name="use"></a>Usage
+
+### <a name="use"></a>Usage
 
 A full ropebwt3 index consists of three files:
 
@@ -77,7 +233,11 @@ A full ropebwt3 index consists of three files:
   -f1,2 | gzip`. This file is needed for reporting sequence names and lengths
   in the PAF output.
 
-### <a name="mem"></a>Finding maximal exact matches
+
+> **Fork note.** In this fork the `.ssa` and `.len.gz` are needed whenever positions are reported: `sw` PAF output,
+> `mem -p`, and `refmap`, `chain`, `lift`, `build-extract-index`, `extract` and `asmqc-idx`.
+
+#### <a name="mem"></a>Finding maximal exact matches
 
 A maximal exact match (MEM) is an exact alignment between the index and a query
 that cannot be extended in either direction. A super MEM (SMEM) is a MEM that
@@ -94,7 +254,7 @@ You can use option `-p` to get the positions of a subset of SMEMs.
 In addition, you can use `--gap` to obtain regions not covered by long SMEMs or
 `--cov` to get the total length of regions covered by long SMEMs.
 
-### <a name="bwasw"></a>Local alignment
+#### <a name="bwasw"></a>Local alignment
 
 Ropebwt3 implements a revised [BWA-SW algorithm][bwasw] to align query
 sequences against an FM-index:
@@ -113,7 +273,7 @@ written to the `rh` tag.
 **Local alignment is tens of times slower than finding SMEMs.** It is not designed
 for aligning high-throughput sequence reads.
 
-### <a name="e2e"></a>Haplotype diversity with end-to-end alignment
+#### <a name="e2e"></a>Haplotype diversity with end-to-end alignment
 
 With option `-e`, the `sw` command aligns the query sequence from end to end.
 In this mode, ropebwt3 may output multiple suboptimal end-to-end hits.
@@ -126,53 +286,7 @@ alleles the 101-mer matches, 5) maximum edit distance observed,
 7-11) number of haplotypes with edit distance 1-5 from the 101-mer,
 and 12) with distance 6 or higher.
 
-### <a name="refmap"></a>Placing a query on a reference genome
-
-When an index bundles many genomes of a species (a pangenome) and one of them is
-designated the *reference*, the `refmap` command reports the approximate location
-of a query on that reference – even when the query is **absent** from the
-reference because it falls inside an insertion (i.e. a deletion in the
-reference). Plain `mem`/`sw` cannot do this: every exact match of such a query
-lives only in the other genomes, never in the reference.
-
-`refmap` instead locates the query in the genomes that do carry it, walks outward
-along those carriers (with the BWT's backward extension) until each flank crosses
-the insertion breakpoint back into reference-shared sequence, and re-anchors the
-flanks in the reference. The two anchors bracket the query's reference position.
-
-```sh
-# the index needs the sampled suffix array (.ssa) and sequence names (.len.gz)
-ropebwt3 ssa -o pan.fmd.ssa -s8 pan.fmd
-cat *.fa | seqtk comp | cut -f1,2 | gzip > pan.fmd.len.gz
-# reference sequences are those whose name starts with the given prefix
-ropebwt3 refmap --ref-prefix=B73 pan.fmd query.fa
-```
-
-Output is one tab-separated line per query with columns: 1) query name, 2) query
-length, 3) status (`PLACED`, `ONE_SIDE`, `EXACT` or `UNPLACED`), 4) number of
-carrier genomes seen, 5) carrier names with strand, 6) reference sequence name,
-7) reference strand, 8-9) reference coordinates `cL`/`cR` bracketing the query
-(equal for a clean breakpoint; a few bp apart with microhomology), 10) reference
-span `cR-cL`, and 11) the implied inserted size. `EXACT` means the query occurs
-in the reference itself and `cL`/`cR` are its direct coordinates.
-
-Options:
-
-* `--ref-prefix=STR` (required) marks reference sequences by name prefix.
-* `--max-walk=NUM` caps how far each flank walks outward [5000]; a query inside an
-  insertion larger than this stays `UNPLACED`.
-* `--walk-mode=STR` chooses how the outward walk handles carriers that diverge in
-  the flanks: `consensus` (default; follow the most-supported base), `strict`
-  (stop at the first disagreement) or `per-carrier` (one output line per carrier,
-  each followed individually).
-
-A query that matches a carrier only partially (e.g. one mismatch) is placed via
-its longest exact core; in that case the reported inserted size is approximate.
-
-See [docs/usage.md](docs/usage.md) for a full guide and a runnable example
-([docs/examples/](docs/examples/), `sh docs/examples/run.sh`).
-
-### <a name="build"></a>Indexing
+#### <a name="build"></a>Indexing
 
 Ropebwt3 implements two algorithms for BWT construction. Although both
 algorithms work for general sequences, you need to choose an algorithm based on
@@ -215,7 +329,7 @@ cat input*.fa.gz | seqtk comp | cut -f1,2 | gzip > index.fmd.len.gz
 If the BWT is built from multiple files, make sure the order in `cat` is
 the same as the order used for BWT construction.
 
-### <a name="format"></a>Binary BWT file formats
+#### <a name="format"></a>Binary BWT file formats
 
 Ropebwt3 uses two binary formats to store run-length encoded BWTs: the ropebwt2
 FMR format and the fermi FMD format. The FMR format is dynamic in that you can
@@ -229,6 +343,9 @@ between the two formats with:
 ropebwt3 build -i in.fmd -bo out.fmr  # from static to dynamic format
 ropebwt3 build -i in.fmr -do out.fmd  # from dynamic to static format
 ```
+> **Fork note.** For pangenomes of assemblies, the step-by-step build used here (naming, adding assemblies,
+> checking, measured times) is in [docs/build.md](docs/build.md).
+
 <!--
 ## <a name="dev"></a>For Developers
 
@@ -290,6 +407,12 @@ Ropebwt3 is described in
 ## <a name="limit"></a>Limitations
 
 * Ropebwt3 is slow on the "locate" operation.
+
+> **Fork note.** In this fork, `refmap` and `mem`/`chain -p` locate all copies of a match together (the copies are
+> walked jointly through the BWT, `rb3_ssa_multi_set_batch`) and place identical reads once per batch, which cut
+> `refmap`'s CPU time 2-8 times on maize, grape and Tripsacum data ([docs/refmap-speed.md](docs/refmap-speed.md)).
+> Locating is still the largest share of `refmap`'s run time (55-70%); a denser suffix array (`ssa -s 6`) trades
+> memory for more speed.
 
 [grlbwt]: https://github.com/ddiazdom/grlBWT
 [movi]: https://github.com/mohsenzakeri/Movi
