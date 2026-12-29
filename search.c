@@ -4442,6 +4442,10 @@ int main_search(int argc, char *argv[]) // "sw" and "mem" share the same CLI
 	}
 	if (p.ps4g_per_read_fp && rb3_ps4g_close(p.ps4g_per_read_fp, opt.ps4g_per_read_fn) < 0) ret = 1;
 	if (p.ed_gtab && refmap_ed_finish(&p) < 0) ret = 1;
+	if (fflush(stdout) != 0 || ferror(stdout)) { // flush here: a failure at process exit would go unnoticed
+		if (rb3_verbose >= 1) fprintf(stderr, "ERROR: failed to write to stdout (write error; disk full?)\n");
+		ret = 1;
+	}
 	rb3_bed_destroy(p.label_bed);
 	rb3_gtab_destroy(p.gtab);
 	if (p.ref_seq) {

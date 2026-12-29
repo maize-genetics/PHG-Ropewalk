@@ -255,6 +255,11 @@ if [ -c /dev/full ] && [ -w /dev/full ]; then # Linux: every write fails with EN
 		check_write_err "refmap $o on a full disk" "ERROR: failed to write '/dev/full' (write error; disk full?)" \
 			refmap --ref-prefix=B73 --walk $o=/dev/full $WEQ
 	done
+	for o in "refmap --walk" chain; do # the per-read table itself
+		"$RB" $o --ref-prefix=B73 $WEQ > /dev/full 2>"$TMP/write_err.log"
+		check_eq "$o > /dev/full: exits nonzero" "$?" "1"
+		check_line_in "$o > /dev/full: ERROR line" "$TMP/write_err.log" "ERROR: failed to write to stdout (write error; disk full?)"
+	done
 fi
 
 # --- 4. --target-hits: stop once N PLACED/EXACT records are written ---
